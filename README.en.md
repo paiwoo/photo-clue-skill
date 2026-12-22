@@ -72,5 +72,3 @@ The [review overlay](examples/arch/check.jpg) shows simulated mobile controls. E
 Do not identify people, track their movements or locate private homes. The renderer does not transmit photos. A hosted vision model processes inputs according to its own terms. When permitted, an agent may check public GitHub release metadata up to once daily and ask before updating. Say “disable update reminders” to turn this off. A standalone archive supports offline comparison, explicit replacement and rollback. Use the original manager for managed installs.
 
 Issues and pull requests are welcome. Use redacted examples. [MIT](LICENSE) covers the code and original documentation. Photographs and external tools retain their own terms.
-
-Paiven · [@paiven_x](https://x.com/paiven_x) · WeChat 公众号「派温正在生成」

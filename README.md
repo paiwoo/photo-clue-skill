@@ -100,5 +100,3 @@ python tools/demo.py --out work/arch
 - 网络获准、已有 Python 时，Agent 可在使用后检查新正式版，默认最多每天一次。有更新先提示，决定权在你。可关闭提醒。断网照用已有文件。渲染命令不会检查版本。
 - 欢迎提 Issue 反馈认错地点、文字遮挡或功能需求，也欢迎 PR。涉及隐私时可以只描述问题。[贡献说明](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [更新记录](CHANGELOG.md)
 - [命令与工程格式](docs/recipes.md) · [目录和维护流程](docs/maintainers.md) · [MIT 许可](LICENSE)。
-
-作者 **Paiven** · [X @paiven_x](https://x.com/paiven_x) · 微信公众号「派温正在生成」
