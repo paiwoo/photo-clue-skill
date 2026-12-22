@@ -1,0 +1,602 @@
+{
+  "case": {
+    "input": "photo.jpg",
+    "prior": "Known-source walkthrough. The photograph title was known in advance. This is not a blind test or a ranked search.",
+    "original_ref": "https://commons.wikimedia.org/wiki/File:Cloudy_Sunset_at_Delicate_Arch_(8520706358).jpg",
+    "sources": {
+      "turret.jpg": {
+        "relation": "independent",
+        "ref": "https://commons.wikimedia.org/wiki/File:First_Light_on_Turret_Arch_Framed_by_North_Window_(8390475338).jpg",
+        "title": "First Light on Turret Arch Framed by North Window",
+        "credit": "Arches National Park, NPS / Jacob W. Frank",
+        "use": "https://creativecommons.org/licenses/by/2.0/",
+        "sha256": "daff3726d2a7efaceef8d8e3d9a9ec1ea71870513f1c67c8f10e17b66dfcf4f7"
+      },
+      "carpenter.jpg": {
+        "relation": "independent",
+        "ref": "https://commons.wikimedia.org/wiki/File:Delicate_Arch_in_Arches_National_Park._NPS-Madelyn_Carpenter_(18498727239).jpg",
+        "title": "Delicate Arch in Arches National Park",
+        "credit": "NPS Natural Resources / Madelyn Carpenter",
+        "use": "https://creativecommons.org/licenses/by/2.0/",
+        "sha256": "23f63ee4fc04e26875c8d62decbcd4e45e3b4ccec30ceb90fa29247ff41bbf3f"
+      },
+      "joyce.jpg": {
+        "relation": "independent",
+        "ref": "https://commons.wikimedia.org/wiki/File:Delicate_Arch_in_Arches_National_Park._NPS-Damon_Joyce_(18686376391).jpg",
+        "title": "Delicate Arch in Arches National Park",
+        "credit": "NPS Natural Resources / Damon Joyce",
+        "use": "https://creativecommons.org/licenses/by/2.0/",
+        "sha256": "47e9413ede939b8e53aa0e191c4ccc1af8002de2a7b4c94a43f4248ec0de8144"
+      },
+      "sunset.png": {
+        "relation": "independent",
+        "ref": "https://commons.wikimedia.org/wiki/File:Delicate_Arch_Sunset.webm",
+        "credit": "David Zhang",
+        "title": "Delicate Arch Sunset",
+        "frame_seconds": 4.007,
+        "use": "https://creativecommons.org/licenses/by-sa/2.0/",
+        "sha256": "33edd4aafd9d72643380d773387db8c6eaab48e396e20844ba999d1d5739e6f1"
+      }
+    },
+    "claims": [
+      {
+        "scope": "landmark",
+        "text": "精致拱门",
+        "from": [
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ],
+    "research": [
+      {
+        "checked": "2026-12-22",
+        "route": "直接查公园说明",
+        "ref": "https://www.nps.gov/arch/planyourvisit/delicate-arch.htm",
+        "result": "公园内有两千多座石拱。目标是独立石拱，不能仅凭一个拱洞下判断。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "浏览公开照片和视频分类",
+        "ref": "https://commons.wikimedia.org/wiki/Category:Delicate_Arch",
+        "result": "找不同拍摄者、不同年份和不同视角的资料，回看各自的原始说明。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "核对 2005 年实拍",
+        "ref": "https://commons.wikimedia.org/wiki/File:Delicate_Arch_in_Arches_National_Park._NPS-Madelyn_Carpenter_(18498727239).jpg",
+        "result": "原图和这张图的左脚都向内收窄再鼓出，右脚宽。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "核对 2006 年实拍",
+        "ref": "https://commons.wikimedia.org/wiki/File:Delicate_Arch_in_Arches_National_Park._NPS-Damon_Joyce_(18686376391).jpg",
+        "result": "顶上有薄层，右侧探出。逆光不适合比颜色。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "查视频原始页并取 4.007 秒帧",
+        "ref": "https://commons.wikimedia.org/wiki/File:Delicate_Arch_Sunset.webm",
+        "result": "细腰出现在右边。和原图方向不一致，不能用这一帧硬对齐。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "复核已知原照",
+        "ref": "https://commons.wikimedia.org/wiki/File:Cloudy_Sunset_at_Delicate_Arch_(8520706358).jpg",
+        "result": "原始标题写明 Delicate Arch，与两处独立对照一致。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "同一公园的另一处石拱",
+        "ref": "https://commons.wikimedia.org/wiki/Category:Turret_Arch",
+        "result": "选择一张能看清另一座拱门周围岩体的实拍，检查有无相邻塔状岩石。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "核对 Turret Arch 实拍",
+        "ref": "https://commons.wikimedia.org/wiki/File:First_Light_on_Turret_Arch_Framed_by_North_Window_(8390475338).jpg",
+        "result": "中心的石拱紧挨一座高塔形岩石。外层框景为 North Window，不能混作被比对的拱。"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "image": "photo.jpg",
+      "seconds": 4.3,
+      "tag": "公园旧照  /  已知出处",
+      "title": "能认出这座石拱吗？",
+      "caption": "照片的出处已知。\n看看别的实拍能否对上。",
+      "focus": [
+        0.05,
+        0.203,
+        0.744,
+        0.816
+      ]
+    },
+    {
+      "image": "photo.jpg",
+      "seconds": 4.9,
+      "tag": "原图  /  左侧拱脚",
+      "title": "这里突然细了一截",
+      "caption": "左边这条腿，\n中间像被掐了一下。",
+      "box": [
+        0.070073,
+        0.366233,
+        0.220017,
+        0.577683
+      ],
+      "trace": [
+        [
+          0.152618,
+          0.394654
+        ],
+        [
+          0.148074,
+          0.423074
+        ],
+        [
+          0.138229,
+          0.445811
+        ],
+        [
+          0.127627,
+          0.478779
+        ],
+        [
+          0.12687,
+          0.490147
+        ],
+        [
+          0.136715,
+          0.506063
+        ],
+        [
+          0.145045,
+          0.523115
+        ],
+        [
+          0.151103,
+          0.545851
+        ]
+      ]
+    },
+    {
+      "image": "photo.jpg",
+      "seconds": 6,
+      "tag": "同一个国家公园",
+      "title": "旁边多了一座塔",
+      "caption": "下图紧挨着一座石塔。\n原图左边却是空的。",
+      "other": "turret.jpg",
+      "label": "原图",
+      "other_label": "Turret Arch",
+      "test": {
+        "feature": "一座石塔",
+        "finding": "contrast"
+      },
+      "box": [
+        0.057199,
+        0.266192,
+        0.312406,
+        0.618608
+      ],
+      "other_box": [
+        0.41622,
+        0.346179,
+        0.745237,
+        0.678328
+      ],
+      "trace": [
+        [
+          0.083704,
+          0.550399
+        ],
+        [
+          0.09052,
+          0.4856
+        ],
+        [
+          0.084461,
+          0.435579
+        ],
+        [
+          0.095064,
+          0.379875
+        ],
+        [
+          0.108695,
+          0.348044
+        ],
+        [
+          0.113996,
+          0.309392
+        ],
+        [
+          0.160948,
+          0.29916
+        ],
+        [
+          0.205628,
+          0.313939
+        ],
+        [
+          0.229861,
+          0.375328
+        ],
+        [
+          0.26394,
+          0.457179
+        ],
+        [
+          0.279843,
+          0.516294
+        ]
+      ],
+      "other_trace": [
+        [
+          0.443139,
+          0.576589
+        ],
+        [
+          0.453109,
+          0.519734
+        ],
+        [
+          0.449121,
+          0.48233
+        ],
+        [
+          0.465074,
+          0.397049
+        ],
+        [
+          0.482023,
+          0.379095
+        ],
+        [
+          0.489999,
+          0.389568
+        ],
+        [
+          0.508943,
+          0.446422
+        ],
+        [
+          0.52988,
+          0.494299
+        ],
+        [
+          0.579731,
+          0.48233
+        ],
+        [
+          0.610639,
+          0.480834
+        ],
+        [
+          0.639552,
+          0.503277
+        ]
+      ]
+    },
+    {
+      "image": "photo.jpg",
+      "seconds": 6.6,
+      "tag": "视频取帧  /  00:04",
+      "title": "细腰怎么在右边？",
+      "caption": "这帧和原图对不上。\n换个角度，接着找。",
+      "other": "sunset.png",
+      "label": "原图",
+      "other_label": "实拍视频",
+      "test": {
+        "feature": "细腰怎么在右边",
+        "finding": "unclear"
+      },
+      "box": [
+        0.07083,
+        0.343496,
+        0.277571,
+        0.566314
+      ],
+      "other_box": [
+        0.417508,
+        0.251569,
+        0.696391,
+        0.659069
+      ],
+      "trace": [
+        [
+          0.152618,
+          0.394654
+        ],
+        [
+          0.148074,
+          0.423074
+        ],
+        [
+          0.138229,
+          0.445811
+        ],
+        [
+          0.127627,
+          0.478779
+        ],
+        [
+          0.12687,
+          0.490147
+        ],
+        [
+          0.136715,
+          0.506063
+        ],
+        [
+          0.145045,
+          0.523115
+        ],
+        [
+          0.151103,
+          0.545851
+        ]
+      ],
+      "other_trace": [
+        [
+          0.552492,
+          0.369292
+        ],
+        [
+          0.57032,
+          0.40325
+        ],
+        [
+          0.585602,
+          0.432681
+        ],
+        [
+          0.597063,
+          0.457583
+        ],
+        [
+          0.595789,
+          0.473431
+        ],
+        [
+          0.584328,
+          0.500597
+        ],
+        [
+          0.577961,
+          0.541347
+        ],
+        [
+          0.571594,
+          0.597944
+        ]
+      ]
+    },
+    {
+      "image": "photo.jpg",
+      "seconds": 6.1,
+      "tag": "2005 年实拍",
+      "title": "再比左脚的缺口",
+      "caption": "左脚先收窄，再向外鼓。\n右脚看起来宽得多。",
+      "other": "carpenter.jpg",
+      "label": "原图",
+      "other_label": "精致拱门",
+      "test": {
+        "feature": "左脚先收窄",
+        "finding": "match"
+      },
+      "box": [
+        0.052655,
+        0.386696,
+        0.22456,
+        0.554946
+      ],
+      "other_box": [
+        0.106025,
+        0.331047,
+        0.617259,
+        0.754137
+      ],
+      "trace": [
+        [
+          0.152618,
+          0.394654
+        ],
+        [
+          0.148074,
+          0.423074
+        ],
+        [
+          0.138229,
+          0.445811
+        ],
+        [
+          0.127627,
+          0.478779
+        ],
+        [
+          0.12687,
+          0.490147
+        ],
+        [
+          0.136715,
+          0.506063
+        ],
+        [
+          0.145045,
+          0.523115
+        ],
+        [
+          0.151103,
+          0.545851
+        ]
+      ],
+      "other_trace": [
+        [
+          0.358704,
+          0.36761
+        ],
+        [
+          0.346951,
+          0.419843
+        ],
+        [
+          0.321487,
+          0.487747
+        ],
+        [
+          0.299941,
+          0.519087
+        ],
+        [
+          0.327364,
+          0.579155
+        ],
+        [
+          0.339116,
+          0.631388
+        ],
+        [
+          0.341075,
+          0.714962
+        ]
+      ]
+    },
+    {
+      "image": "photo.jpg",
+      "seconds": 5.8,
+      "tag": "2006 年实拍",
+      "title": "抬头看拱顶",
+      "caption": "顶上压着一层薄石板，\n右端还探出一小截。",
+      "other": "joyce.jpg",
+      "label": "原图",
+      "other_label": "精致拱门",
+      "test": {
+        "feature": "右端还探出一小截",
+        "finding": "match"
+      },
+      "box": [
+        0.091277,
+        0.277561,
+        0.237434,
+        0.387833
+      ],
+      "other_box": [
+        0.365512,
+        0.236817,
+        0.744762,
+        0.485095
+      ],
+      "trace": [
+        [
+          0.108695,
+          0.335539
+        ],
+        [
+          0.112481,
+          0.32076
+        ],
+        [
+          0.113239,
+          0.309392
+        ],
+        [
+          0.123841,
+          0.303708
+        ],
+        [
+          0.141258,
+          0.302571
+        ],
+        [
+          0.161705,
+          0.29916
+        ],
+        [
+          0.170793,
+          0.302571
+        ],
+        [
+          0.19124,
+          0.304844
+        ],
+        [
+          0.204871,
+          0.312802
+        ],
+        [
+          0.206385,
+          0.333265
+        ],
+        [
+          0.201842,
+          0.334402
+        ]
+      ],
+      "other_trace": [
+        [
+          0.41847,
+          0.364373
+        ],
+        [
+          0.437262,
+          0.302873
+        ],
+        [
+          0.45947,
+          0.293762
+        ],
+        [
+          0.50047,
+          0.284651
+        ],
+        [
+          0.534637,
+          0.284651
+        ],
+        [
+          0.599554,
+          0.298317
+        ],
+        [
+          0.649095,
+          0.311984
+        ],
+        [
+          0.666179,
+          0.325651
+        ],
+        [
+          0.66447,
+          0.371206
+        ],
+        [
+          0.650804,
+          0.371206
+        ]
+      ]
+    },
+    {
+      "image": "photo.jpg",
+      "seconds": 6.2,
+      "tag": "原照标题  /  美国犹他州",
+      "title": "精致拱门",
+      "caption": "左脚的缺口对上了。\n拱顶右侧也探出一小截。",
+      "focus": [
+        0.045,
+        0.241,
+        0.412,
+        0.711
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "name": "Cloudy Sunset at Delicate Arch",
+          "detail": "Arches National Park"
+        }
+      ]
+    }
+  ]
+}

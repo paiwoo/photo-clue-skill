@@ -1,0 +1,2 @@
+# Rendering only. A text answer needs no Python environment.
+Pillow>=9.2

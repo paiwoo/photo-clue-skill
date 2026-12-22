@@ -1,0 +1,32 @@
+name: 使用问题与误判
+description: 反馈认错地点、画面遮挡或安装问题
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 出问题的环节
+      options:
+        - 线索与地名
+        - 图卡或视频遮挡
+        - 安装与更新
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本与设备
+      description: Skill 版本、Agent、系统或平台版本
+  - type: textarea
+    id: problem
+    attributes:
+      label: 发生了什么
+      description: 可注明出错页码、时间点、可见线索或执行步骤。不要上传私人照片、住址和账号信息。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你希望看到什么
+    validations:
+      required: true

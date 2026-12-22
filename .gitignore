@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.local/
+.venv/
+.pytest_cache/
+.env*
+.DS_Store
+Thumbs.db
+work/
+dist/
+private/
+*.zip
+*.log
+.photo-clue-history/
+.agents/
+.codex/

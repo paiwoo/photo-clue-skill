@@ -1,0 +1,212 @@
+"""Check what the viewer can inspect. This does not decide where a photo was taken."""
+from hashlib import sha256
+from pathlib import Path
+from urllib.parse import urlsplit
+import json
+import math
+from PIL import Image, ImageChops, ImageOps, ImageStat
+
+from plan import local, source, need, FPS
+
+
+def nonempty(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def visible(s):
+    words = [s.get(k, '') for k in ('title', 'caption', 'label', 'other_label', 'tag')]
+    words.extend(v[k] for v in s.get('evidence', []) for k in ('name', 'detail'))
+    return '\n'.join(words)
+
+
+def read_case(path):
+    return json.loads(path.read_text('utf-8-sig')).get('case')
+
+
+def distance(a,b):
+    # This only screens near-duplicates of the same framing. It is never a location score.
+    diff = ImageChops.difference(a,b)
+    return round(sum(ImageStat.Stat(diff).mean)/3,5)
+
+
+def small(image):
+    return image.resize((64,64),Image.Resampling.LANCZOS)
+
+
+def repeat_score(a,b):
+    return min(distance(a,b),distance(a,ImageOps.mirror(b)))
+
+
+def check_ref(value):
+    ref = urlsplit(value)
+    need((ref.scheme in ('http','https') and ref.hostname) or
+         (ref.scheme=='local' and ref.path.strip('/ ')), 'Use the actual source URL or local:archive-id')
+    need(not (ref.username or ref.password), 'Keep private source credentials out of plans')
+
+
+def check_source(name,s):
+    need(isinstance(s,dict) and s.get('relation') in ('independent','same_photo'),
+         f'{name}: state whether this is another capture or the original photo')
+    for key in ['ref','credit','use']:
+        need(nonempty(s.get(key)),f'{name}: add {key} to the source log')
+    check_ref(s['ref'])
+    if 'frame_seconds' in s:
+        sec = s['frame_seconds']
+        need(type(sec) in (float,int) and math.isfinite(sec) and sec>=0, 'Invalid frame timestamp')
+
+
+def review(root, scenes, case):
+    need(isinstance(case,dict), 'Missing case. A location story needs visible source comparisons before the answer. '
+         'Look up real-world sources, test alternatives and verify the reference views first.')
+    original = case.get('input')
+    need(nonempty(original) and scenes[0]['image']==original and not scenes[0].get('other'),
+         'Start with the actual input photograph')
+    need(nonempty(case.get('prior')), 'Record the initial context or hypothesis in case.prior')
+    catalog = case.get('sources')
+    need(isinstance(catalog,dict) and catalog and original not in catalog, 'Log the visual sources separately from the input')
+    used = {s['image'] for s in scenes} | {s['other'] for s in scenes if 'other' in s}
+    used.update(t['image'] for s in scenes for t in s.get('gallery',[]))
+    need(set(catalog)==used-{original}, 'Every reference must be on screen and in case.sources')
+    previews, hashes = {}, {}
+    for name in [original,*sorted(catalog)]:
+        path = local(root,name)
+        if name!=original:
+            check_source(name,catalog[name])
+        previews[name] = small(source(root,name))
+        hashes[name] = sha256(path.read_bytes()).hexdigest()
+        if name in catalog and 'sha256' in catalog[name]:
+            need(hashes[name]==catalog[name]['sha256'], f'{name}: this is not the file recorded at review')
+    log = case.get('research')
+    need(isinstance(log,list) and log,
+         'Research missing. Investigate outside the input, try alternative views and record the results before rendering')
+    visited = set()
+    for row in log:
+        need(isinstance(row,dict) and all(nonempty(row.get(k)) for k in ('route','ref','result')),
+             'Each research entry needs the actual route, source and finding')
+        check_ref(row['ref'])
+        visited.add(row['ref'])
+    need(all(src['ref'] in visited for src in catalog.values()),
+         'Each on-screen source must have a finding in the research record. Reopen unreviewed sources')
+    for name, entry in catalog.items():
+        score = repeat_score(previews[original],previews[name])
+        if entry['relation']=='independent':
+            need(score>=4, f'{name}: probable copy, mirror or re-encode. Do not count it as an independent view')
+    tests = {}
+    for i, s in enumerate(scenes,1):
+        test = s.get('test')
+        if 'other' not in s and 'test' not in s:
+            continue
+        need(1<i<len(scenes) and s['image']==original and s.get('other') in catalog,
+             f'Scene {i}: compare the input against a separate reference before the conclusion')
+        need(isinstance(test,dict) and test.get('finding') in ('match','contrast','shared','unclear','same'),
+             f'Scene {i}: record the result of this visible test')
+        finding, feature = test['finding'],test.get('feature')
+        need(nonempty(feature) and feature in s['caption']+'\n'+s['title'],
+             f'Scene {i}: name the tested detail in the actual title or caption')
+        need(nonempty(s.get('label')) and nonempty(s.get('other_label')) and s['label']!=s['other_label'],
+             f'Scene {i}: viewers need distinct labels for both views')
+        need(s['frames']>=3*FPS, f'Scene {i}: leave time to inspect both views')
+        name = s['other']
+        same = catalog[name]['relation']=='same_photo'
+        need(same==(finding=='same'), f'Scene {i}: photo attribution and independent support are different')
+        if s.get('wipe'):
+            need(same and distance(previews[original],previews[name])<6,
+                 f'Scene {i}: use a wipe only for registered copies. Compare other views in separate panels')
+        else:
+            need(s.get('span') or (s.get('box') and s.get('other_box')),
+                 f'Scene {i}: show the two details together')
+        if finding=='match':
+            need(s.get('span') or (s.get('trace') and s.get('other_trace')) or len(s.get('points',[]))>=3,
+                 f'Scene {i}: show corresponding detail on both sides. Two alignment endpoints alone do not test a match')
+        tests[i] = dict(finding=finding,feature=feature,reference=name,caption=s['caption'],
+                        start_frame=sum(z['frames'] for z in scenes[:i-1]))
+    need(tests,'No on-screen comparison. A gallery, source label or repeated crop alone cannot support a reveal')
+    claims = case.get('claims')
+    need(isinstance(claims,list) and claims, 'Link the final claims to the earlier comparison scenes')
+    close = visible(scenes[-1])
+    # A resolved question needs no invented caveat. An open claim must say why it is open.
+    unresolved = any(isinstance(row,dict) and row.get('scope')=='open' for row in claims)
+    limit = case.get('limit')
+    if unresolved or 'limit' in case:
+        need(nonempty(limit) and limit in close,'Show the relevant limit in the final scene')
+    for c in claims:
+        need(isinstance(c,dict) and nonempty(c.get('text')) and c['text'] in close,
+             'The final scene must display each claim')
+        ids = c.get('from')
+        need(isinstance(ids,list) and ids and all(type(j) is int and j in tests for j in ids)
+             and len(set(ids))==len(ids),'Cite distinct earlier test scenes by number')
+        checks = [tests[j] for j in ids]
+        findings = {x['finding'] for x in checks}
+        scope = c.get('scope')
+        if scope=='landmark':
+            need('match' in findings, 'A landmark claim needs a matched independent real-world view')
+            first=min(j for j in ids if tests[j]['finding']=='match')
+            for previous in scenes[:first-1]:
+                need(c['text'] not in previous['title']+'\n'+previous['caption'],
+                     'Put candidate names in reference labels. Save the answer until after an on-screen match')
+            need(len({x['feature'] for x in checks if x['finding']!='same'})>=2,
+                 'Show a second discriminating detail or test a real alternative. Otherwise report the source or uncertainty only')
+        elif scope=='caption':
+            need(findings=={'same'}, 'Only a comparison with the original can support this source-caption claim')
+            need(all(c['text'] not in visible(scene) for scene in scenes[:min(ids)-1]),
+                 'Check the original before revealing its caption')
+            for row in checks:
+                label = catalog[row['reference']].get('original_caption')
+                need(distance(previews[original],previews[row['reference']])<6,
+                     'Use registered copies for an original-caption claim. A different view cannot establish the source')
+                need(nonempty(label) and c['text'] in label and label in close,
+                     'Show the quoted original caption and do not infer a narrower location')
+        elif scope=='open':
+            need(bool(findings & {'unclear','shared','contrast'}),'Show what remains ambiguous')
+        else:
+            raise ValueError('Use landmark, caption or open for the scope. Do not infer camera coordinates')
+    return {'status':'structure checked, visual and source review required','input':original,
+            'research':log,'tests':tests,'claims':claims,'limit':limit,'sources':catalog,'sha256':hashes}
+
+
+def capture(args):
+    """Keep the first decoded video frame at or after a local playback timestamp."""
+    import re
+    import subprocess
+    from tempfile import TemporaryDirectory
+    from plan import tool
+    from export import destination, publish_file
+    movie = args.movie.resolve(strict=True)
+    need(movie.is_file() and movie.suffix.lower() in ('.mp4','.mov','.webm','.mkv','.m4v'), 'Use a local video file')
+    at=args.at
+    need(math.isfinite(at) and 0<=at<86400, 'Use playback seconds from the start of the file')
+    dest=destination(args.out)
+    need(dest.suffix.lower()=='.png','Frame output must be a new .png')
+    report=destination(args.report) if args.report else None
+    need(not report or report.suffix.lower()=='.json','Write the receipt to a new .json file')
+    with TemporaryDirectory(dir=dest.parent) as folder:
+        temp=Path(folder)/'frame.png'
+        cmd=[tool('ffmpeg'),'-nostdin','-hide_banner','-nostats','-loglevel','info',
+             '-protocol_whitelist','file,pipe','-i',str(movie),'-map','0:v:0','-an','-sn',
+             '-vf',f"select='gte(t,{at:.9f})',showinfo",'-frames:v','1','-map_metadata','-1',str(temp)]
+        result=subprocess.run(cmd,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+        match=re.search(rb'\[Parsed_showinfo[^\]]*\]\s+n:\s+0\s+pts:\s*[-0-9]+\s+pts_time:\s*([0-9.eE+-]+)',result.stderr)
+        need(result.returncode==0 and match and temp.is_file(),'No readable frame at or after this timestamp')
+        with Image.open(temp) as im:
+            receipt=dict(requested_seconds=at,frame_seconds=float(match[1]),size=im.size,
+                         sha256=sha256(temp.read_bytes()).hexdigest())
+            im.verify()
+        publish_file(temp,dest)
+    out=json.dumps(receipt,indent=2)
+    if report:
+        with report.open('x',encoding='utf8') as f:
+            f.write(out+'\n')
+    print(out)
+
+
+def compare_inputs(paths):
+    """Report native RGB differences for same-size copies, never a geolocation probability."""
+    def get(path):
+        with Image.open(path,formats=('JPEG','PNG','WEBP')) as im:
+            need(im.width*im.height<60000000,'Use smaller working files')
+            return ImageOps.exif_transpose(im).convert('RGB')
+    a=get(paths[0])
+    for path in paths[1:]:
+        b=get(path)
+        need(a.size==b.size,'Compare registered images at identical dimensions. Do not stretch different views')
+        print(json.dumps(dict(file=path.name,size=a.size,rgb_mae_0_255=distance(a,b)), ensure_ascii=False))

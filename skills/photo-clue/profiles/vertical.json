@@ -1,0 +1,46 @@
+{
+  "name": "vertical",
+  "width": 1080,
+  "height": 1920,
+  "content": [
+    156,
+    324,
+    924,
+    1404
+  ],
+  "right_rail": [
+    730,
+    1404,
+    798
+  ],
+  "reviewed": "2026-12-22",
+  "basis": "Photo Clue conservative simulation, not a platform guarantee",
+  "screens": [
+    [
+      360,
+      640,
+      "fit"
+    ],
+    [
+      390,
+      844,
+      "fit"
+    ],
+    [
+      390,
+      844,
+      "fill"
+    ],
+    [
+      360,
+      800,
+      "fill"
+    ]
+  ],
+  "insets": [
+    16,
+    104,
+    68,
+    168
+  ]
+}

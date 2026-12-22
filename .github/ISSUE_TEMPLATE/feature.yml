@@ -1,0 +1,14 @@
+name: 功能建议
+description: 提出一个可复用的具体需求
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想用一句什么话完成这件事
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 现在怎么做，期望拿到什么
+      description: 如果需要新的平台、输出形式或离线支持，请说明使用场景。

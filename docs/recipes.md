@@ -1,0 +1,53 @@
+# 常用命令与工程
+
+日常用法是跟 Agent 说话。以下适合复跑示例、批量导出和排查问题。在仓库根目录运行，输出用新名字。这些命令对同一份工程文件工作。图文素材在磁盘上，分析和选镜由 Agent 完成。
+
+~~~sh
+python skills/photo-clue/scripts/photo_clue.py image examples/arch/one.json --out clue.png
+python skills/photo-clue/scripts/photo_clue.py cards examples/arch/plan.json --profile xhs --out pages
+python skills/photo-clue/scripts/photo_clue.py cards examples/arch/plan.json --profile wechat --out article
+python skills/photo-clue/scripts/photo_clue.py preview examples/arch/plan.json --profile vertical --overlay --out check.jpg
+python skills/photo-clue/scripts/photo_clue.py check examples/arch/plan.json --evidence --profile vertical --report geometry.json
+python skills/photo-clue/scripts/photo_clue.py video examples/arch/plan.json --out film.mp4 --report export.json
+~~~
+
+| 能力 | 选择 |
+| --- | --- |
+| 单页返修 | 多镜计划加 `--scene 2`，从 1 算起。单独的 image 不显示总页码，cards 和 video 单独试镜保留页码与待核对提示 |
+| 竖屏图 | `image` 或 `cards` 加 `--profile vertical` |
+| 无声、仅动效或默认配乐 | `video` 加 `--audio mute`、`--audio effects` 或 `--audio score` |
+| 实际位置检查 | `--report 报告.json` 输出可读区域、帧数和各项边界，`check --still` 单测竖屏静态布局 |
+| 自定义 | `--font 文件路径` 或 `--profile 自定义.json`。字体要能覆盖画面里的每个字 |
+| 旧计划 | `python skills/photo-clue/scripts/render.py 旧计划.json --preview --out 检查.jpg`。旧版缺少查证记录时先补 case 和实景对照。只试排时才用 --draft，不能把草稿交成定位片 |
+
+## 查到哪一步停下来
+
+只问地点不必安装 Python。由 Agent 依据[查证规则](../skills/photo-clue/SKILL.md#何时交还判断权)判断每轮有没有新证据，用户不用计数。一轮要有问题、外查和实际比对。若已有 Python，Agent 可用下列命令复核默认预算。它只读传入参数，不读取照片、不联网、不写进度，也不会替宿主启动计时器或中断进行中的操作。
+
+~~~sh
+python skills/photo-clue/scripts/photo_clue.py checkpoint --elapsed 299 --rounds flat
+python skills/photo-clue/scripts/photo_clue.py checkpoint --elapsed 300 --rounds gain flat
+python skills/photo-clue/scripts/photo_clue.py checkpoint --rounds gain flat flat --candidate
+~~~
+
+三例依次为继续、因无有效候选且到时暂停、虽有候选仍因连续两轮无进展暂停。elapsed 为本段外查的秒数，缺少时钟可省略。rounds 按先后记录本段已完成的轮次。gain 表示查证推进，flat 表示没有影响范围、候选或独立证据。candidate 仅用于已有外部实景支持的具体候选。数字不代表置信度。已有结论可直接结束。用户同意再查才重计下一段，并沿用前面的材料。
+
+## 取证与复核
+
+先用 Agent 查阅外部资料，再按[证据手册](../skills/photo-clue/references/evidence.md)填入实际查阅记录、实拍来源和结论对应的对比镜头。下面的文件名是占位示例。frame 读取本地有权使用的视频，记录实际时间。compare 用同尺寸图检查是否可能来自同一张原片。两个命令都不上传素材。
+
+~~~sh
+python skills/photo-clue/scripts/photo_clue.py frame source.webm --at 4 --out frame.png --report frame.json
+python skills/photo-clue/scripts/photo_clue.py compare input.jpg park-1.jpg park-2.jpg
+~~~
+
+## 计划示例
+
+[一张图多个定位点](../examples/arch/one.json) · [带检索记录的七镜实景对照](../examples/arch/plan.json) · [全部字段](../skills/photo-clue/references/making.md)
+
+- 一个工程目录至少有原图工作副本和计划。1–40 个场景。图像只从计划目录及其子目录读取，方向校正后用相对坐标。保留项目内的首答、来源、公开用途和授权记录，导出与原件分开。只需做图不用规划配乐。
+- `focus` 重新取景，`box` 随相机框选，`trace` 沿线描画。`marks` 安排 1 至 3 处带引线的说明，`keep_clear` 防止标签压住原图细节。多处说明和推近可拆成不同镜头。不要为了好看移动证据本身。
+- `points` 按原照片左右顺序对齐两端，保留中间偏差。`wipe` 适用于视角和尺寸已对齐的图。`gallery` 依次给出真实候选，`select` 只用于已核实的选择。单张标注可用一张图。正式组图与视频先查证，若仍有疑点就把对照和疑点一起给观众。
+- `preview` 每个镜头只取一个稳定画面，适合检查排版。`check` 逐帧测坐标但不产生视频。`video` 实际出片，再用 ffprobe 核对帧率、数量、编码和音轨。
+
+如果提示缩短文字，保留结论和指向细节的动词，长背景移到配文。若两张图视野不同，请用上下对照而非滑动分界。发现结论错了，先修正原始判断的说明，再换对应镜头。不要悄悄换掉首次猜测。

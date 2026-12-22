@@ -1,0 +1,21 @@
+{
+  "name": "wechat",
+  "width": 1080,
+  "height": 1440,
+  "content": [
+    108,
+    144,
+    972,
+    1260
+  ],
+  "right_rail": null,
+  "reviewed": "2026-12-22",
+  "basis": "Photo Clue conservative simulation, not a platform guarantee",
+  "screens": [],
+  "insets": [
+    16,
+    104,
+    68,
+    168
+  ]
+}

@@ -1,0 +1,745 @@
+{
+  "case": {
+    "input": "photo.png",
+    "prior": "从公开精选照片池自动抽样，剔除了部分地域、题材和许可。只看中央裁片，打开来源前保留首猜与查证判断。首猜为贝济耶，另查了阿尔比与卡尔卡松。收录进画面的开放许可对照照在核实地名后选定。",
+    "original_ref": "https://commons.wikimedia.org/wiki/File:Pont_Vieux_et_Cath%C3%A9drale_Saint-Nazaire.jpg",
+    "original_credit": "Christian Ferrer",
+    "original_use": "https://creativecommons.org/licenses/by/4.0/",
+    "sources": {
+      "near.jpg": {
+        "relation": "independent",
+        "ref": "https://commons.wikimedia.org/wiki/File:Albi_-_Vieux_pont_et_cath%C3%A9drale.jpg",
+        "credit": "Jean-Christophe BENOIST",
+        "title": "Albi - Vieux pont et cathédrale.jpg",
+        "use": "https://creativecommons.org/licenses/by/3.0/",
+        "sha256": "6ec58360e5259eda3d1a81804c6d2c2013972ff468c5a0521a1cd5304e64e53c"
+      },
+      "wide.jpg": {
+        "relation": "independent",
+        "ref": "https://commons.wikimedia.org/wiki/File:Carcassonne_-_Panorama_of_the_Bridge_over_the_Aude_River_(tone-mapping).jpg",
+        "credit": "Guido Radig",
+        "title": "Carcassonne - Panorama of the Bridge over the Aude River (tone-mapping).jpg",
+        "use": "https://creativecommons.org/licenses/by/3.0/",
+        "sha256": "f3b8c51888b9eecf0a5a85f4550d10f77985b0e53e51215867449c9341575161"
+      },
+      "day.jpg": {
+        "relation": "independent",
+        "ref": "https://commons.wikimedia.org/wiki/File:B%C3%A9ziers_Le_Palais_Cath%C3%A9drale_Saint_Nazaire_Sur_Le_Vieux_Pont_(162089641).jpeg",
+        "credit": "Mick D Kirkov",
+        "title": "Béziers Le Palais Cathédrale Saint Nazaire Sur Le Vieux Pont (162089641).jpeg",
+        "use": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sha256": "11071dfb36122f6f30c8ee47564ce3485ad527b7e64376bbe5332419077535f3"
+      }
+    },
+    "research": [
+      {
+        "checked": "2026-12-22",
+        "route": "以“法国 石拱桥 教堂 法国南部 古老石桥 拱洞”找相近外观",
+        "ref": "https://pic.sogou.com/pics?query=%E6%B3%95%E5%9B%BD%20%E7%9F%B3%E6%8B%B1%E6%A1%A5%20%E6%95%99%E5%A0%82%20%E6%B3%95%E5%9B%BD%E5%8D%97%E9%83%A8%20%E5%8F%A4%E8%80%81%E7%9F%B3%E6%A1%A5%20%E6%8B%B1%E6%B4%9E",
+        "result": "不少多孔石桥，桥拱数量和夜灯不够区分。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "查首选桥梁的法语名称",
+        "ref": "https://fr.wikipedia.org/wiki/Pont_Vieux_de_B%C3%A9ziers",
+        "result": "Pont Vieux de Béziers 横跨奥尔布河。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "查看法国文化部刊登的贝济耶市照片",
+        "ref": "https://www.culture.gouv.fr/regions/drac-occitanie/actualites/actualite-a-la-une/Beziers-labellisee-Ville-d-art-et-d-histoire",
+        "result": "桥墩上方可见小拱孔，后方有方塔与连续长楼。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "对照埃罗省旅游资料",
+        "ref": "https://www.herault-tourisme.com/fr/handitourisme/nos-experiences-pour-tous/beziers-des-9-ecluses-aux-allees-pierre-paul-riquet/",
+        "result": "从老桥到圣纳泽尔主教座堂的关系与照片一致，白天也能看到桥后长楼。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "公开影像分类核查另一座同名桥梁",
+        "ref": "https://commons.wikimedia.org/wiki/Category:Pont-Vieux_%28Carcassonne%2C_Aude%29",
+        "result": "卡尔卡松的桥后有一排锥形尖顶。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "查看阿尔比实景",
+        "ref": "https://commons.wikimedia.org/wiki/Category:Vieux_pont_d'Albi",
+        "result": "近处桥墩的结构不同。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "核查对照照片、作者及许可",
+        "ref": "https://commons.wikimedia.org/wiki/File:Albi_-_Vieux_pont_et_cath%C3%A9drale.jpg",
+        "result": "阿尔比老桥的这一处桥墩上没有题图里的小拱孔。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "核查对照照片、作者及许可",
+        "ref": "https://commons.wikimedia.org/wiki/File:Carcassonne_-_Panorama_of_the_Bridge_over_the_Aude_River_(tone-mapping).jpg",
+        "result": "卡尔卡松同样是跨河拱桥，远处为多个锥顶和城墙。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "核查对照照片、作者及许可",
+        "ref": "https://commons.wikimedia.org/wiki/File:B%C3%A9ziers_Le_Palais_Cath%C3%A9drale_Saint_Nazaire_Sur_Le_Vieux_Pont_(162089641).jpeg",
+        "result": "独立日景。桥墩上有小拱孔。左为两座高塔，下有一列拱形凹进，长楼接到最右侧矮方塔。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "封存地点判断后才打开最初抽样的照片说明",
+        "ref": "https://commons.wikimedia.org/wiki/File:Pont_Vieux_et_Cath%C3%A9drale_Saint-Nazaire.jpg",
+        "result": "Christian Ferrer 的原图明确标出桥名、教堂、河流和城市，仅用于揭晓。"
+      }
+    ],
+    "claims": [
+      {
+        "scope": "landmark",
+        "text": "贝济耶老桥",
+        "from": [
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "image": "photo.png",
+      "seconds": 4.1,
+      "tag": "照片局部",
+      "title": "这座桥在哪儿？",
+      "caption": "照片只留了中间一块。\n你会先放大哪里？",
+      "focus": [
+        0.072727,
+        0.244444,
+        0.877273,
+        0.791667
+      ]
+    },
+    {
+      "image": "photo.png",
+      "seconds": 4.7,
+      "tag": "先看桥墩",
+      "title": "大拱之间藏着什么？",
+      "caption": "放大桥墩上半截。\n这里还有个小拱孔。",
+      "box": [
+        0.415455,
+        0.488889,
+        0.540909,
+        0.641667
+      ],
+      "trace": [
+        [
+          0.464545,
+          0.584722
+        ],
+        [
+          0.466364,
+          0.568056
+        ],
+        [
+          0.469091,
+          0.556944
+        ],
+        [
+          0.472727,
+          0.548611
+        ],
+        [
+          0.478182,
+          0.544444
+        ],
+        [
+          0.482727,
+          0.544444
+        ],
+        [
+          0.487273,
+          0.552778
+        ],
+        [
+          0.491818,
+          0.565278
+        ],
+        [
+          0.494545,
+          0.580556
+        ],
+        [
+          0.491818,
+          0.590278
+        ]
+      ]
+    },
+    {
+      "image": "photo.png",
+      "seconds": 5.1,
+      "tag": "实拍对照  /  桥墩",
+      "title": "这座桥也叫老桥",
+      "caption": "下图这座桥墩上，\n没看到同样的小拱孔。",
+      "other": "near.jpg",
+      "label": "题图",
+      "other_label": "阿尔比",
+      "test": {
+        "feature": "小拱孔",
+        "finding": "contrast"
+      },
+      "box": [
+        0.402727,
+        0.511111,
+        0.556364,
+        0.627778
+      ],
+      "other_box": [
+        0.267969,
+        0.548652,
+        0.460938,
+        0.678781
+      ],
+      "trace": [
+        [
+          0.464545,
+          0.584722
+        ],
+        [
+          0.466364,
+          0.568056
+        ],
+        [
+          0.469091,
+          0.556944
+        ],
+        [
+          0.472727,
+          0.548611
+        ],
+        [
+          0.478182,
+          0.544444
+        ],
+        [
+          0.482727,
+          0.544444
+        ],
+        [
+          0.487273,
+          0.552778
+        ],
+        [
+          0.491818,
+          0.565278
+        ],
+        [
+          0.494545,
+          0.580556
+        ],
+        [
+          0.491818,
+          0.590278
+        ]
+      ]
+    },
+    {
+      "image": "photo.png",
+      "seconds": 5.4,
+      "tag": "实拍对照  /  屋顶",
+      "title": "抬头看看屋顶",
+      "caption": "下图是一排尖顶。\n题图里是方形的塔楼。",
+      "other": "wide.jpg",
+      "label": "题图",
+      "other_label": "卡尔卡松",
+      "test": {
+        "feature": "一排尖顶",
+        "finding": "contrast"
+      },
+      "box": [
+        0.548182,
+        0.3125,
+        0.668182,
+        0.440278
+      ],
+      "other_box": [
+        0.094531,
+        0.338462,
+        0.219531,
+        0.512821
+      ],
+      "trace": [
+        [
+          0.563636,
+          0.420833
+        ],
+        [
+          0.563636,
+          0.359722
+        ],
+        [
+          0.570909,
+          0.356944
+        ],
+        [
+          0.570909,
+          0.343056
+        ],
+        [
+          0.584545,
+          0.343056
+        ],
+        [
+          0.584545,
+          0.370833
+        ],
+        [
+          0.596364,
+          0.369444
+        ],
+        [
+          0.607273,
+          0.366667
+        ],
+        [
+          0.614545,
+          0.368056
+        ],
+        [
+          0.614545,
+          0.355556
+        ],
+        [
+          0.619091,
+          0.354167
+        ],
+        [
+          0.619091,
+          0.341667
+        ],
+        [
+          0.629091,
+          0.340278
+        ],
+        [
+          0.630909,
+          0.330556
+        ],
+        [
+          0.632727,
+          0.340278
+        ],
+        [
+          0.643636,
+          0.338889
+        ],
+        [
+          0.644545,
+          0.366667
+        ],
+        [
+          0.648182,
+          0.368056
+        ],
+        [
+          0.648182,
+          0.393056
+        ]
+      ],
+      "other_trace": [
+        [
+          0.111719,
+          0.433333
+        ],
+        [
+          0.117188,
+          0.435897
+        ],
+        [
+          0.117969,
+          0.412821
+        ],
+        [
+          0.121094,
+          0.397436
+        ],
+        [
+          0.125,
+          0.415385
+        ],
+        [
+          0.128125,
+          0.430769
+        ],
+        [
+          0.132031,
+          0.412821
+        ],
+        [
+          0.135937,
+          0.423077
+        ],
+        [
+          0.142969,
+          0.384615
+        ],
+        [
+          0.149219,
+          0.417949
+        ],
+        [
+          0.157031,
+          0.423077
+        ],
+        [
+          0.159375,
+          0.402564
+        ],
+        [
+          0.164062,
+          0.428205
+        ],
+        [
+          0.170313,
+          0.397436
+        ],
+        [
+          0.175781,
+          0.420513
+        ],
+        [
+          0.178125,
+          0.410256
+        ],
+        [
+          0.180469,
+          0.415385
+        ],
+        [
+          0.185156,
+          0.402564
+        ],
+        [
+          0.1875,
+          0.438462
+        ],
+        [
+          0.190625,
+          0.45641
+        ],
+        [
+          0.196875,
+          0.430769
+        ],
+        [
+          0.201563,
+          0.458974
+        ]
+      ]
+    },
+    {
+      "image": "photo.png",
+      "seconds": 5.4,
+      "tag": "实拍对照  /  小拱孔",
+      "title": "小拱孔出现了",
+      "caption": "白天拍的这张，\n小拱孔也在桥墩上。",
+      "other": "day.jpg",
+      "label": "题图",
+      "other_label": "贝济耶",
+      "test": {
+        "feature": "小拱孔出现了",
+        "finding": "match"
+      },
+      "box": [
+        0.388182,
+        0.515278,
+        0.561818,
+        0.629167
+      ],
+      "other_box": [
+        0.0375,
+        0.5875,
+        0.166406,
+        0.669792
+      ],
+      "trace": [
+        [
+          0.464545,
+          0.584722
+        ],
+        [
+          0.466364,
+          0.568056
+        ],
+        [
+          0.469091,
+          0.556944
+        ],
+        [
+          0.472727,
+          0.548611
+        ],
+        [
+          0.478182,
+          0.544444
+        ],
+        [
+          0.482727,
+          0.544444
+        ],
+        [
+          0.487273,
+          0.552778
+        ],
+        [
+          0.491818,
+          0.565278
+        ],
+        [
+          0.494545,
+          0.580556
+        ],
+        [
+          0.491818,
+          0.590278
+        ]
+      ],
+      "other_trace": [
+        [
+          0.089844,
+          0.641667
+        ],
+        [
+          0.090625,
+          0.635417
+        ],
+        [
+          0.09375,
+          0.628125
+        ],
+        [
+          0.097656,
+          0.622917
+        ],
+        [
+          0.102344,
+          0.620833
+        ],
+        [
+          0.107031,
+          0.621875
+        ],
+        [
+          0.110937,
+          0.626042
+        ],
+        [
+          0.114062,
+          0.632292
+        ],
+        [
+          0.115625,
+          0.640625
+        ]
+      ]
+    },
+    {
+      "image": "photo.png",
+      "seconds": 6.2,
+      "tag": "再核对一处",
+      "title": "顺着长楼往右看",
+      "caption": "左边是高塔，\n长楼尽头是矮方塔。",
+      "other": "day.jpg",
+      "label": "题图",
+      "other_label": "贝济耶",
+      "test": {
+        "feature": "长楼尽头",
+        "finding": "match"
+      },
+      "box": [
+        0.548182,
+        0.308333,
+        0.821818,
+        0.491667
+      ],
+      "other_box": [
+        0.455469,
+        0.092708,
+        0.85,
+        0.35
+      ],
+      "trace": [
+        [
+          0.562727,
+          0.4
+        ],
+        [
+          0.563636,
+          0.351389
+        ],
+        [
+          0.572727,
+          0.345833
+        ],
+        [
+          0.572727,
+          0.341667
+        ],
+        [
+          0.585455,
+          0.341667
+        ],
+        [
+          0.585455,
+          0.369444
+        ],
+        [
+          0.608182,
+          0.368056
+        ],
+        [
+          0.617273,
+          0.3625
+        ],
+        [
+          0.619091,
+          0.341667
+        ],
+        [
+          0.646364,
+          0.3375
+        ],
+        [
+          0.648182,
+          0.394444
+        ],
+        [
+          0.675455,
+          0.394444
+        ],
+        [
+          0.681818,
+          0.406944
+        ],
+        [
+          0.767273,
+          0.415278
+        ],
+        [
+          0.769091,
+          0.404167
+        ],
+        [
+          0.786364,
+          0.4
+        ],
+        [
+          0.801818,
+          0.402778
+        ],
+        [
+          0.801818,
+          0.45
+        ]
+      ],
+      "other_trace": [
+        [
+          0.479687,
+          0.263542
+        ],
+        [
+          0.479687,
+          0.172917
+        ],
+        [
+          0.484375,
+          0.172917
+        ],
+        [
+          0.484375,
+          0.153125
+        ],
+        [
+          0.5,
+          0.153125
+        ],
+        [
+          0.5,
+          0.19375
+        ],
+        [
+          0.529687,
+          0.19375
+        ],
+        [
+          0.544531,
+          0.177083
+        ],
+        [
+          0.569531,
+          0.172917
+        ],
+        [
+          0.572656,
+          0.152083
+        ],
+        [
+          0.609375,
+          0.152083
+        ],
+        [
+          0.614062,
+          0.220833
+        ],
+        [
+          0.649219,
+          0.234375
+        ],
+        [
+          0.659375,
+          0.244792
+        ],
+        [
+          0.770312,
+          0.255208
+        ],
+        [
+          0.771875,
+          0.239583
+        ],
+        [
+          0.785156,
+          0.232292
+        ],
+        [
+          0.821875,
+          0.238542
+        ],
+        [
+          0.819531,
+          0.321875
+        ]
+      ]
+    },
+    {
+      "image": "photo.png",
+      "seconds": 5.8,
+      "tag": "原图核对  /  Béziers",
+      "title": "法国贝济耶老桥",
+      "caption": "这座桥横跨奥尔布河。",
+      "focus": [
+        0.190909,
+        0.279167,
+        0.866364,
+        0.722222
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "name": "Pont Vieux",
+          "detail": "Béziers · Orb"
+        }
+      ]
+    }
+  ]
+}

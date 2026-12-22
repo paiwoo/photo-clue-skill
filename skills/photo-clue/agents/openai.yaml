@@ -1,0 +1,4 @@
+interface:
+  display_name: "Photo Clue · 图片线索"
+  short_description: "查公开资料，比对照片里的细节，判断地点。还可以标图、做图文或视频。"
+  default_prompt: "用 $photo-clue 看看这张照片是在哪儿拍的，告诉我你怎么核实的。"
