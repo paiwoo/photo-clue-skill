@@ -1,90 +1,78 @@
 # Photo Clue
 
-**Ask where a photo was taken. See the clues behind the answer. Turn them into an annotated image, a carousel or a short video when you want one.**
+**Send a photo and ask “Where is this?”** This open-source skill helps a vision agent find other views of the same place, point out what matches and explain why a similar location might be wrong.
 
-[中文](README.md) · [Downloads](https://github.com/paiwoo/photo-clue-skill/releases/latest) · [One annotated image](examples/arch/clue.png) · [39.9-second film](examples/arch/demo.mp4) · [Installation](docs/install.md) · [Contributing](CONTRIBUTING.md)
-
-Open your project in Codex and send this message. The examples below use the main branch. A standalone release may be older. Check the VERSION file in the skill directory your agent actually loads.
-
-> Install skills/photo-clue from https://github.com/paiwoo/photo-clue-skill in this project. Check that Codex can find it.
-
-Start a fresh conversation in the same project. Select `$photo-clue`, attach a travel photo and ask “Where is this?” You can then ask for an annotated picture or a video of the comparisons.
+[中文](README.md) · [Download the skill](https://github.com/paiwoo/photo-clue-skill/releases/latest) · [Install and update](docs/install.md) · [Changelog](CHANGELOG.md)
 
 <p align="center">
-  <a href="examples/arch/clue.png"><img src="examples/arch/clue.png" width="336" alt="A still with two labeled clues in the landscape"></a>
-  <a href="examples/arch/demo.mp4"><img src="examples/arch/preview.gif" width="252" alt="The same photo turned into a 39.9-second film, previewed at twice normal speed"></a>
+  <a href="examples/arch/clue.png"><img src="examples/arch/clue.png" width="40%" alt="An annotated photo showing the right foot of an arch and the curved slope beneath it"></a>
+  <a href="examples/arch/demo.mp4"><img src="examples/arch/preview.gif" width="30%" alt="Preview at twice normal speed comparing the input with another arch, a video frame and two independent photographs"></a>
 </p>
 
-<p align="center">One annotated image and a 2× preview of the film</p>
+**One photo, three formats** · [Annotated image](examples/arch/clue.png) · [Seven-page carousel](examples/arch/pages.jpg) · [39.9-second video](examples/arch/demo.mp4) · [Sources and credits](examples/arch/CREDITS.md)
 
-[Arch example sources and credits](examples/arch/CREDITS.md)
+## Try it with one photo
 
-## Try the bridge tutorial
+Send this to an agent that supports skills.
 
-[Get the cropped photograph](examples/bridge/photo.png) · [Render the 36.7-second comparison](examples/bridge/README.md) · [Bridge sources and credits, including the answer](examples/bridge/CREDITS.md)
+> Install skills/photo-clue from https://github.com/paiwoo/photo-clue-skill in the current project. Check that you can load it.
 
-For a blind test, share only the crop in a clean project. For a reproducible local export, run the following command in the full repository with the rendering dependencies installed. The saved plan uses three independent views and contains the answer.
+Open a fresh conversation in the same project. Select Photo Clue (type `$photo-clue` in Codex) and attach a travel photo or [this unlabeled crop](examples/bridge/photo.png). Asking for the location gives you an answer, the evidence and links to the sources. You can stop there or ask for an output in the same conversation.
 
-~~~sh
-python skills/photo-clue/scripts/photo_clue.py video examples/bridge/plan.json --out bridge.mp4
-~~~
+| What you want | What to ask for |
+| --- | --- |
+| A comparison | Show me the two photos side by side and mark the corresponding details. |
+| An annotated image | Circle the two strongest clues and explain what to look for. |
+| A carousel | Make a 3:4 carousel. Save the answer for the last page. |
+| A video | Make a 9:16 video showing how you ruled out the other places. |
 
-## Start with one photo
+## Which bridge is it?
 
-Select `$photo-clue` in a vision-capable agent and attach an image. Ask “Where is this? What tells you that?” Expect a location at the precision supported by the evidence, visible clues and any unresolved questions. Ask for an offline reading to skip external lookups, including update checks.
+Look for a small arch in the pier and a low square tower at the far end of a long building. Two separate close-ups can show you each detail. **A single wide shot lets you check where they sit relative to each other.**
 
-A location question triggers research by default. The agent converts visible details into searches, compares real footage and photographs, and changes approach if the first view does not fit. If the available views still cannot separate two candidates, it should explain what it checked and which distinction remains unresolved. It reports a blocked lookup separately. A text answer needs no local rendering software.
+The [bridge walkthrough](examples/bridge/README.md) compares two other bridges first. One lacks a visible opening in the pier. The other has a row of pointed roofs. In scenes 5 and 6, follow the same daylight photograph from the pier to the tower. To try the puzzle yourself, share only the crop in a fresh project before opening the [answer and credits](examples/bridge/CREDITS.md).
 
-The agent pauses after two consecutive rounds without a meaningful change, or after five minutes of active research without a supported candidate. It reports the narrowest defensible area, the evidence for and against each remaining candidate, weaker leads, and what might resolve the question. You can continue without hints, share a broad clue, or stop. When a clock is unavailable, only the round rule applies. The agent checks between lookups. No background timer runs.
+- **Lots of similar photos?** The agent separates likely crops and reposts from other views. It can also [review a local collection](docs/recipes.md#本地参考很多时) and show you which photos to inspect first.
+- **Still uncertain?** After two rounds without progress or five minutes of research without a supported candidate, the agent [pauses](docs/recipes.md#查到哪一步停下来). It reports the area it can defend, alternatives and the missing evidence. Say “Keep looking” to resume.
+- **Making a carousel or video?** Show the comparisons before the reveal. Each key claim links back to [the evidence](skills/photo-clue/references/evidence.md). Export checks every page and frame against [simulated mobile layouts](docs/screens.md).
 
-What if two pictures each match half the scene? When the layout is what distinguishes two places, the agent looks for one independent photo or video frame that shows the features together. In [scenes 5 and 6](examples/bridge/README.md), follow the same daylight photograph from the small arch in the pier to the tower at the end of the long building. The export check verifies that the cited scenes use that same reference.
+## Run locally
 
-Say “Keep looking” to resume in the same conversation. The agent carries over the sources, competing explanations and open questions. A crop or repost is still the original photo. A failed request uses time but leaves the completed-round count unchanged. New hints stay separate from the first guess. [Replay the bridge record](docs/recipes.md#复核一份查证记录).
+For a text answer, use a vision agent with public web search. Ask for an offline reading to skip lookups and separate observations from guesses. You can also point your agent directly to [SKILL.md](skills/photo-clue/SKILL.md).
 
-Ask “Show me the original next to the photos you found.” The [private review sheet](docs/recipes.md#把实拍并排看) keeps each view intact. Matching numbers point to details worth checking. A possible crop or mirror is flagged for source review. Low matches and counterexamples stay in the list. This feature is in the repository from 0.7.0. Check the version if using a release archive.
+<details>
+<summary>Install from the terminal or a standalone archive</summary>
 
-Continue in the same conversation when you want an output.
-
-- “Mark those two clues on the photo.”
-- “Make a four-page carousel. Keep the last page for the reveal.”
-- “Put these two photos side by side and line up the outer windows.”
-- “Make a vertical video of how you worked it out.”
-- “Move the second label away from the window. Keep everything else.”
-
-## Install
-
-Copy the entire `skills/photo-clue` folder into the target project's `.agents/skills/`. The result should be `.agents/skills/photo-clue/SKILL.md`. Keep local edits before replacing any existing folder. Reload the client if necessary. You can also point your agent to [SKILL.md](skills/photo-clue/SKILL.md) directly. For a project-scoped CLI installation with Node.js 22.20.0 or later, run the following command.
+Run this in the target project with [Vercel Skills](https://github.com/vercel-labs/skills) and Node.js 22.20.0+.
 
 ~~~sh
 npx skills add paiwoo/photo-clue-skill --skill photo-clue -a codex
 ~~~
 
-The agent reads the photo and verifies sources when permitted. Local tools handle composition and export. Image rendering needs Python 3.9+, Pillow 9.2+ and a suitable font. Video adds FFmpeg with libx264, the AAC encoder for sound and ffprobe. Only the features you use require these dependencies.
+For a manual install, download the standalone `photo-clue-VERSION.zip` from [Releases](https://github.com/paiwoo/photo-clue-skill/releases/latest). Extract the entire `photo-clue` folder into the project's `.agents/skills/` directory. Check for `.agents/skills/photo-clue/SKILL.md`. Follow the [update instructions](docs/install.md) for your original install method.
 
-## Run the example
+</details>
 
-For a side-by-side check with the bundled bridge photos, use a fresh output name. Python 3.9+ and Pillow 9.2+ are enough for thumbnail checks and the sheet. When OpenCV 4 with SIFT and NumPy are already available, the command also ranks details and screens for aligned crops. It never fetches images. Viewpoint changes can leave the bridge photos with no reliable markers. Inspect the structures yourself.
+<details>
+<summary>Render the 36.7-second bridge video or the arch carousel</summary>
 
-~~~sh
-python skills/photo-clue/scripts/photo_clue.py rank examples/bridge/photo.png examples/bridge/near.jpg examples/bridge/wide.jpg examples/bridge/day.jpg --cross-check --sheet review.png
-~~~
-
-For long lists, use `rank input.jpg --list views/photos.txt --brief --report review.json --sheet review.png` (0.8.1+). The UTF-8 list contains one local path per line relative to its own folder. Check `source_first` for possible originals and `review_first` for other views or counterexamples. The report keeps all rows. With more than 16 references, the private sheet shows up to five from each group and keeps the original IDs. No recursive scans or uploads.
+Run these from the full repository with fresh output paths. Both projects include source material and saved research for offline playback. The standalone skill omits the examples.
 
 ~~~sh
-python tools/demo.py --out work/arch
+python skills/photo-clue/scripts/photo_clue.py video examples/bridge/plan.json --out bridge.mp4
+python tools/demo.py --stills-only --out work/arch
 ~~~
 
-Run from a checkout, with a new output directory. Add `--stills-only` to skip video or `--font PATH` for a Chinese-capable font. The example uses a known photograph and a prewritten plan. The seven scenes show how to test a proposed match. Source records and the comparisons supporting each claim are required for a finished investigation. The local scripts check structure. An agent must inspect the actual sources. Accuracy on unseen photos will vary. The agent can author plans in your language.
+- Images require Python 3.9+, Pillow 9.2+ and a font covering your text. The examples use Chinese. Video adds FFmpeg, ffprobe and libx264, plus AAC for sound.
+- [Side-by-side reviews](docs/recipes.md#把实拍并排看) work with Python and Pillow. OpenCV 4 with SIFT and NumPy optionally adds local feature matching, crop checks and warnings about shared corner graphics.
+- The arch example uses a known location. Watch how the [seven-scene plan](examples/arch/plan.json) handles a video frame where the narrow foot appears on the opposite side.
 
-[![Seven views of Delicate Arch with a different landmark, a frame with the opposite orientation and two independent photographs.](examples/arch/pages.jpg)](examples/arch/demo.mp4)
+</details>
 
-The [review overlay](examples/arch/check.jpg) shows simulated mobile controls. Each page and animation frame is checked against visible areas including the top navigation, right-side actions and lower controls. Review on the target device before sharing. [Profiles and checks](docs/screens.md) · [Commands](docs/recipes.md) · [Test scope](docs/verification.md)
+## Privacy and feedback
 
-The optional local matcher keeps the raw inlier count. If at least half the inliers cluster in a pair of corners, a shared publisher logo can dominate. From 0.8.2 the review order discounts a cluster of four or more such points. Check what is visible in the scene, including real details near the edge. All original images and copy checks are preserved.
+Use your own travel photos or public landmarks. Never track people or locate private homes. Local scripts do not upload photos to image search services. Hosted models process inputs under their own policies. When permitted, the agent can check for stable releases and ask before updating.
 
-## Privacy and maintenance
+[Open an issue](https://github.com/paiwoo/photo-clue-skill/issues) or [send a pull request](CONTRIBUTING.md) for incorrect matches, layout problems or feature ideas. Remove private information first.
 
-Do not identify people, track their movements or locate private homes. The renderer does not transmit photos. A hosted vision model processes inputs according to its own terms. When permitted, an agent may check public GitHub release metadata up to once daily and ask before updating. Say “disable update reminders” to turn this off. A standalone archive supports offline comparison, explicit replacement and rollback. Use the original manager for managed installs.
-
-Issues and pull requests are welcome. Use redacted examples. [MIT](LICENSE) covers the code and original documentation. Photographs and external tools retain their own terms.
+[Commands](docs/recipes.md) · [Verification](docs/verification.md) · [Project structure](docs/maintainers.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
