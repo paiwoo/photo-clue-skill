@@ -1,0 +1,236 @@
+"""Exercise local reference triage through the same command the agent uses."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from PIL import Image, ImageOps
+
+try:
+    import cv2
+    HAS_SIFT = hasattr(cv2, 'SIFT_create')
+except (ImportError, OSError):
+    HAS_SIFT = False
+
+BASE = Path(__file__).resolve().parents[1]
+CLI = BASE/'skills/photo-clue/scripts/photo_clue.py'
+BRIDGE = BASE/'examples/bridge'
+ARCH = BASE/'examples/arch'
+
+
+class Rank(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.photo = BRIDGE/'photo.png'
+        self.other = BRIDGE/'near.jpg'
+
+    def run_cli(self, *args, ok=True, env=None, flags=()):
+        p = subprocess.run([sys.executable, '-B', *flags, CLI, *args], cwd=self.root,
+                           capture_output=True, encoding='utf8', env=env)
+        self.assertNotIn('Traceback', p.stderr)
+        self.assertEqual(p.returncode == 0, ok, p.stderr+p.stdout)
+        return p.stdout if ok else p.stderr
+
+    def test_basic_screen_groups_copies_retains_every_source_and_preserves_order(self):
+        with Image.open(self.photo) as im:
+            ImageOps.mirror(im.convert('RGB')).resize((560, 370)).save(self.root/'翻转.jpg', quality=90)
+        shutil.copyfile(self.other, self.root/'again.jpg')
+        out = json.loads(self.run_cli('rank', self.photo, self.photo, self.other, '翻转.jpg',
+                                     'again.jpg', BRIDGE/'day.jpg', '--basic', '--report', 'triage.json'))
+        self.assertEqual(out, json.loads((self.root/'triage.json').read_text('utf8')))
+        self.assertNotIn(str(BASE), str(out))
+        self.assertEqual(out['method'], 'thumbnails')
+        self.assertEqual(out['input']['sha256'], sha256(self.photo.read_bytes()).hexdigest())
+        rows = out['results']
+        self.assertEqual([r['index'] for r in rows], [2, 5, 1, 3, 4])
+        self.assertEqual([r['copy_of'] for r in rows], [None, None, 0, 0, 2])
+        self.assertEqual([r['copy_reason'] for r in rows[2:]], ['same_file','similar_thumbnail','same_file'])
+        self.assertTrue(rows[3]['mirrored'])
+        for row in rows:
+            for key in ('inliers', 'matches', 'coverage', 'priority'):
+                self.assertIsNone(row[key])
+            self.assertNotIn('probability', row)
+
+    def test_no_opencv_keeps_the_queue_and_no_pillow_gives_a_clear_message(self):
+        (self.root/'cv2.py').write_text('raise ImportError("no native library")', 'utf8')
+        env = dict(os.environ, PYTHONPATH=str(self.root))
+        out = json.loads(self.run_cli('rank', self.photo, self.other, '--report', 'review.json', env=env))
+        self.assertEqual(out['method'], 'thumbnails')
+        self.assertIsNone(out['results'][0]['inliers'])
+        self.assertIn('OpenCV', out['notice'])
+        err = self.run_cli('rank', self.photo, self.other, flags=['-S'], ok=False)
+        self.assertIn('Pillow', err)
+        self.assertIn('vision-enabled', self.run_cli('doctor','analysis',flags=['-S']))
+
+    def test_invalid_media_and_existing_outputs_never_overwrite_files(self):
+        target = self.root/'keep.json'
+        target.write_bytes(b'untouched')
+        self.assertIn('exists', self.run_cli('rank', self.photo, self.other, '--report', target, ok=False))
+        self.assertEqual(target.read_bytes(), b'untouched')
+        for bad in [target, 'https://example.org/image.png', self.root]:
+            self.run_cli('rank', self.photo, self.other, bad, '--report', 'review.json', ok=False)
+            self.assertFalse((self.root/'review.json').exists())
+        self.run_cli('rank', self.photo, self.other, '--report', 'report.jpg', ok=False)
+        self.assertFalse((self.root/'report.jpg').exists())
+
+    @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
+    def test_transformed_copies_are_not_extra_votes_and_a_flat_image_stays_in_the_queue(self):
+        with Image.open(self.photo) as im:
+            crop = im.convert('RGB').rotate(3, Image.Resampling.BICUBIC).crop((190, 148, 875, 612))
+            crop.thumbnail((425, 390))
+            crop.save(self.root/'crop.jpg', quality=74)
+            ImageOps.mirror(crop).save(self.root/'flip.png')
+        Image.new('RGB', (200, 180), '#474747').save(self.root/'flat.png')
+        data = json.loads(self.run_cli('rank', self.photo, 'flat.png', 'crop.jpg', self.other, 'flip.png'))
+        self.assertEqual(data['method'], 'sift')
+        rows = data['results']
+        self.assertEqual({r['index'] for r in rows}, {1, 2, 3, 4})
+        copies = {r['index']:r for r in rows if r['copy_of'] is not None}
+        self.assertEqual(set(copies), {2, 4})
+        for index, item in copies.items():
+            self.assertEqual(item['copy_of'], 0)
+            self.assertEqual(item['copy_reason'], 'aligned_pixels')
+            self.assertEqual(item['mirrored'], index == 4)
+            self.assertFalse(item['priority'])
+            self.assertGreater(item['inliers'], 15)
+            self.assertLess(item['alignment']['mae'], 6)
+        blank = next(r for r in rows if r['index']==1)
+        self.assertEqual(blank['inliers'], 0)
+        self.assertFalse(blank['priority'])
+
+    @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
+    def test_changed_scene_requires_review_even_when_geometry_agrees(self):
+        with Image.open(self.photo) as im, Image.open(self.other) as replacement:
+            edited = im.convert('RGB')
+            # Simulate changed surroundings with a controlled patch, not a new real-world capture.
+            edited.paste(replacement.resize((580, 720)), (0, 0))
+            edited.save(self.root/'different.png')
+        data = json.loads(self.run_cli('rank', self.photo, self.other, 'different.png'))
+        best, second = data['results']
+        self.assertEqual(best['index'], 2)
+        self.assertTrue(best['priority'])
+        self.assertIsNone(best['copy_of'])
+        self.assertGreater(best['inliers'], second['inliers'])
+        self.assertGreater(best['alignment']['mae'], 10)
+        self.assertNotIn('independent', best)
+
+    @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
+    def test_a_simple_exposure_shift_is_still_a_copy(self):
+        with Image.open(self.photo) as im:
+            im.convert('RGB').point(lambda v: min(255, v+22)).save(self.root/'lighter.png')
+        data = json.loads(self.run_cli('rank', self.photo, 'lighter.png'))
+        self.assertEqual(data['results'][0]['copy_of'], 0)
+
+    @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
+    def test_cross_check_spots_a_crop_of_another_reference_by_argument_number(self):
+        with Image.open(self.other) as im:
+            im.crop((220,190,980,680)).save(self.root/'detail.png')
+        data = json.loads(self.run_cli('rank', self.photo, self.other, 'detail.png', '--cross-check'))
+        self.assertEqual(data['results'][1]['copy_of'], 1)
+        self.assertEqual(data['results'][1]['copy_reason'], 'aligned_pixels')
+        self.assertFalse(data['results'][1]['priority'])
+
+    def bridge_plan(self, new_source):
+        plan = json.loads((BRIDGE/'plan.json').read_text('utf8'))
+        for name in ['photo.png', *plan['case']['sources']]:
+            if name != 'day.jpg':
+                shutil.copyfile(BRIDGE/name, self.root/name)
+        path = self.root/'day.jpg'
+        new_source.save(path, quality=87)
+        plan['case']['sources']['day.jpg']['sha256'] = sha256(path.read_bytes()).hexdigest()
+        (self.root/'plan.json').write_text(json.dumps(plan), 'utf8')
+
+    @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
+    def test_export_rechecks_the_actual_crop_even_if_the_catalog_calls_it_independent(self):
+        with Image.open(self.photo) as photo:
+            self.bridge_plan(photo.convert('RGB').crop((180,110,895,560)))
+        msg = self.run_cli('cards', 'plan.json', '--out', 'pages', ok=False)
+        self.assertIn('day.jpg', msg)
+        self.assertIn('aligned_pixels', msg)
+        self.assertFalse((self.root/'pages').exists())
+
+    def test_two_renamed_views_cannot_serve_as_both_confirmation_and_counterexample(self):
+        with Image.open(self.other) as photo:
+            self.bridge_plan(photo.convert('RGB'))
+        msg = self.run_cli('check', 'plan.json', '--evidence', ok=False)
+        self.assertIn('independent view', msg)
+        self.assertIn('near.jpg', msg)
+        self.assertIn('day.jpg', msg)
+
+    def test_evidence_audit_says_how_far_copy_screening_went(self):
+        self.run_cli('check', BRIDGE/'plan.json', '--evidence', '--report', 'report.json')
+        audit = json.loads((self.root/'report.json').read_text('utf8'))['evidence']['copy_screen']
+        self.assertEqual(audit['method'], 'sift' if HAS_SIFT else 'thumbnails')
+        self.assertEqual(audit['cross_check'], HAS_SIFT)
+        self.assertEqual(audit['references'], 3)
+        self.assertNotIn(str(BRIDGE), str(audit))
+
+    def test_review_sheet_uses_argument_ids_and_never_writes_into_a_source(self):
+        with Image.open(self.photo) as im:
+            im.save(self.root/'keep.png')
+        before = (self.root/'keep.png').read_bytes()
+        self.run_cli('rank', self.photo, 'keep.png', '--sheet', 'keep.png', '--report', 'report.json', ok=False)
+        self.assertEqual((self.root/'keep.png').read_bytes(), before)
+        self.assertFalse((self.root/'report.json').exists())
+        self.run_cli('rank', self.photo, 'keep.png', '--sheet', 'proof.jpg', ok=False)
+        self.assertFalse((self.root/'proof.jpg').exists())
+        data = json.loads(self.run_cli('rank', self.photo, 'keep.png', self.other, '--basic',
+                                      '--sheet', 'sheet.png', '--report', 'report.json'))
+        self.assertEqual(data['sheet_order'], [2, 1])
+        with Image.open(self.root/'sheet.png') as proof:
+            self.assertEqual(proof.size, (1040, 796))
+            self.assertFalse(proof.getexif())
+            self.assertGreater(len(proof.convert('L').getcolors(256)), 128)
+        for row in data['results']:
+            self.assertEqual(row['points'], [])
+
+    @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
+    def test_mirrored_crop_marks_are_in_the_unflipped_files_coordinates(self):
+        with Image.open(self.photo) as im:
+            ImageOps.mirror(im.crop((200, 90, 900, 630))).save(self.root/'flip.png')
+        data = json.loads(self.run_cli('rank', self.photo, 'flip.png', '--sheet', 'proof.png'))
+        row = data['results'][0]
+        self.assertTrue(row['mirrored'])
+        self.assertEqual(len(row['points']), 3)
+        for (x, y), (u, v) in row['points']:
+            for z in [x, y, u, v]:
+                self.assertTrue(0 < z < 1)
+            self.assertAlmostEqual(1100*x, 900-700*u, delta=4)
+            self.assertAlmostEqual(720*y, 90+540*v, delta=4)
+
+    def test_no_locations_or_ambiguous_filenames_leak_into_the_sheet(self):
+        d = self.root/'sibling'
+        d.mkdir()
+        shutil.copyfile(self.other, d/'image.jpg')
+        shutil.copyfile(BRIDGE/'day.jpg', self.root/'image.jpg')
+        data = json.loads(self.run_cli('rank', self.photo, 'image.jpg', d/'image.jpg', '--basic',
+                                      '--sheet', 'proof.png'))
+        self.assertNotIn('sibling', str(data))
+        self.assertEqual(data['sheet_order'], [1, 2])
+        self.assertNotEqual(data['results'][0]['sha256'], data['results'][1]['sha256'])
+
+    def test_tiny_source_images_and_a_small_native_library_do_not_crash(self):
+        Image.new('RGB',(1,2),'orange').save(self.root/'tiny.png')
+        data = json.loads(self.run_cli('rank', self.photo, 'tiny.png'))
+        self.assertFalse(data['results'][0]['priority'])
+        self.assertEqual(data['results'][0]['points'], [])
+        (self.root/'cv2.py').write_text('class error(Exception): pass\ndef SIFT_create(**kwargs): raise error("no SIFT here")', 'utf8')
+        env = dict(os.environ, PYTHONPATH=str(self.root))
+        data = json.loads(self.run_cli('rank', self.photo, self.other, env=env))
+        self.assertEqual(data['method'], 'thumbnails')
+
+    def test_large_batches_keep_results_but_sheet_and_pairwise_modes_request_a_shortlist(self):
+        refs = [self.other]*17
+        data = json.loads(self.run_cli('rank', self.photo, *refs, '--basic'))
+        self.assertEqual(len(data['results']), 17)
+        self.assertTrue(all(r['copy_of']==1 for r in data['results'][1:]))
+        for flags in (['--cross-check'], ['--sheet', 'sheet.png']):
+            self.assertIn('shortlist', self.run_cli('rank', self.photo, *refs, *flags, ok=False))
+            self.assertFalse((self.root/'sheet.png').exists())

@@ -57,6 +57,20 @@ class Releases(unittest.TestCase):
         self.assertFalse(any(p.endswith(('.jpg','.png','.mp4','.wav')) for p in self.files))
         self.assertIn('vision-enabled',self.cli('doctor','analysis'))
 
+    def test_ranking_files_are_mandatory_without_breaking_06_backups(self):
+        for key in ('scripts/ranking.py','scripts/review_sheet.py','references/ranking.md'):
+            self.assertIn(key, self.files)
+            broken = dict(self.files)
+            del broken[key]
+            broken['FILES.json'] = json.dumps(bundle.manifest(broken)).encode()
+            with self.assertRaisesRegex(ValueError,'Incomplete'):
+                bundle.verify(broken)
+        previous = {k:v for k,v in self.files.items() if k not in bundle.RANKING}
+        previous['VERSION'] = b'0.6.0\n'
+        previous['SKILL.md'] = previous['SKILL.md'].replace(self.v.encode(), b'0.6.0')
+        previous['FILES.json'] = json.dumps(bundle.manifest(previous)).encode()
+        self.assertEqual(bundle.unpack(bundle.pack(previous)), previous)
+
     def test_investigation_is_required_only_for_new_standalone_bundles(self):
         self.assertIn('scripts/investigation.py',self.files)
         self.assertIn('references/investigation.md',self.files)

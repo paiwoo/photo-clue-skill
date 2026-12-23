@@ -3,9 +3,10 @@ from hashlib import sha256
 from pathlib import Path
 import json
 import math
-from PIL import Image, ImageChops, ImageOps, ImageStat
+from PIL import Image, ImageOps
 
 from plan import local, source, need, FPS
+from ranking import distance, small, repeat_score, triage
 from investigation import case_from, check_ref, evaluate, feature_key, origin, reported_conflict
 
 
@@ -22,20 +23,6 @@ def visible(s):
 def read_case(path):
     data = json.loads(path.read_text('utf-8-sig'))
     return case_from(data) if 'case' in data else None
-
-
-def distance(a,b):
-    # This only screens near-duplicates of the same framing. It is never a location score.
-    diff = ImageChops.difference(a,b)
-    return round(sum(ImageStat.Stat(diff).mean)/3,5)
-
-
-def small(image):
-    return image.resize((64,64),Image.Resampling.LANCZOS)
-
-
-def repeat_score(a,b):
-    return min(distance(a,b),distance(a,ImageOps.mirror(b)))
 
 
 def check_source(name,s):
@@ -99,7 +86,10 @@ def review(root, scenes, case):
     if record is not None:
         need(case['investigation'].get('input_sha256')==hashes[original],
              'Link the record to this exact input photo with investigation.input_sha256')
-    visited = set()
+    visited, groups, related = set(), {}, set()
+    if 'original_ref' in case:
+        check_ref(case['original_ref'])
+        related.add(case['original_ref'].split('#')[0])
     for row in log:
         if isinstance(row,dict) and row.get('finding')=='blocked':
             continue
@@ -107,12 +97,25 @@ def review(root, scenes, case):
              'Each research entry needs the actual route, source and finding')
         check_ref(row['ref'])
         visited.add(row['ref'])
+        ref = row['ref'].split('#')[0]
+        if 'group' in row:
+            group = origin(row)
+            need(nonempty(group) and groups.setdefault(ref,group)==group,
+                 'Use one capture group per visual source')
+        if row.get('relation') in ('same_photo','same_series'):
+            related.add(ref)
     need(all(src['ref'] in visited for src in catalog.values()),
          'Each on-screen source must have a finding in the research record. Reopen unreviewed sources')
+    related.update(groups[ref] for ref in list(related) if ref in groups)
+    captures = {}
     for name, entry in catalog.items():
+        ref = entry['ref'].split('#')[0]
+        captures[name] = groups.get(ref, ref)
         score = repeat_score(previews[original],previews[name])
         if entry['relation']=='independent':
             need(score>=4, f'{name}: probable copy, mirror or re-encode. Do not count it as an independent view')
+            need(ref not in related and captures[name] not in related,
+                 f'{name}: a related capture cannot count as an independent view')
     tests = {}
     for i, s in enumerate(scenes,1):
         test = s.get('test')
@@ -170,7 +173,7 @@ def review(root, scenes, case):
                 need(c['text'] not in previous['title']+'\n'+previous['caption'],
                      'Put candidate names in reference labels. Save the answer until after an on-screen match')
             details = {feature_key(x) for x in checks if x['finding']=='match'}
-            contrast = any(catalog[x['reference']]['ref']!=catalog[y['reference']]['ref']
+            contrast = any(captures[x['reference']]!=captures[y['reference']]
                            for x in checks if x['finding']=='contrast' for y in checks if y['finding']=='match')
             need(len(details)>=2 or contrast,
                  'Show a second discriminating detail or test a real alternative. Otherwise report the source or uncertainty only')
@@ -188,7 +191,18 @@ def review(root, scenes, case):
             need(bool(findings & {'unclear','shared','contrast'}),'Show what remains ambiguous')
         else:
             raise ValueError('Use landmark, caption or open for the scope. Do not infer camera coordinates')
-    report = {'status':'structure checked, visual and source review required','input':original,
+    # Work from the actual files after checking the claims. A stored rank receipt is never proof.
+    names = [original, *sorted(catalog)]
+    screening = triage([local(root,name) for name in names], cross_check=len(catalog) <= 16)
+    for row in screening['results']:
+        name = names[row['index']]
+        need(hashes[name] == row['sha256'], f'{name}: media changed during evidence review')
+        if row['copy_of'] is not None and catalog[name]['relation']=='independent':
+            earlier = names[row['copy_of']]
+            raise ValueError(f"{name} resembles {earlier} ({row['copy_reason']}). Check the source and use an independent view")
+    need(screening['input']['sha256'] == hashes[original], 'Input changed during evidence review')
+    screen = dict(method=screening['method'], cross_check=screening['cross_check'], references=len(catalog))
+    report = {'status':'structure checked, visual and source review required','input':original,'copy_screen':screen,
               'research':log,'tests':tests,'claims':claims,'limit':limit,'sources':catalog,'sha256':hashes}
     if record is not None:
         report['investigation'] = dict(answer=record.get('answer'), segment=record['segment'],

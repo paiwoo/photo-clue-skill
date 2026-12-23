@@ -173,6 +173,23 @@ class Evidence(unittest.TestCase):
         self.assertEqual(data['sources']['sunset.png']['frame_seconds'],4.007)
         self.assertEqual(data['sha256']['sunset.png'],self.case['sources']['sunset.png']['sha256'])
 
+    def test_known_related_captures_cannot_be_relabelled_in_an_older_plan(self):
+        item = self.case['sources']['joyce.jpg']
+        record = next(row for row in self.case['research'] if row.get('ref')==item['ref'])
+        for relation in ('same_series','same_photo'):
+            record['relation'] = relation
+            with self.assertRaisesRegex(ValueError, 'related capture'):
+                self.check()
+
+    def test_two_urls_from_one_capture_group_cannot_substitute_for_a_contrast(self):
+        self.case['claims'][0]['from'] = [3, 5]
+        refs = {self.case['sources'][self.scenes[n-1]['other']]['ref'] for n in (3, 5)}
+        for row in self.case['research']:
+            if row.get('ref') in refs:
+                row['group'] = 'same-burst'
+        with self.assertRaisesRegex(ValueError, 'second discriminating detail'):
+            self.check()
+
     def test_references_do_not_substitute_for_investigation(self):
         initial=self.case['research']
         for log in ([],[dict(route='Opening the guide',ref='local:guide',result='')],initial[:1]):

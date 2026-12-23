@@ -46,6 +46,19 @@ python -B -S skills/photo-clue/scripts/photo_clue.py checkpoint --record example
 
 新建图文或视频工程时，由 Agent 核对输入照片摘要、最终地名、每个可见特征与对应的实拍出处。只有明确填写了与结论一致的 investigation.answer，才可用带记录的工程揭晓地标。暂停或未决仍可制作展示具体疑点的分析。导出带 --report 时可查看 evidence.investigation 中的候选状态，报告和原始查阅资料应保持私有。
 
+## 把实拍并排看
+
+在对话里说「把刚才找到的几张实拍并排看一下，标出值得比的地方」即可。要复跑本地命令，可直接使用仓库已有的老桥练习图。需要 0.7.0 或更新的源码。先用 version 检查手里的独立发行包。
+
+~~~sh
+python skills/photo-clue/scripts/photo_clue.py version
+python skills/photo-clue/scripts/photo_clue.py rank examples/bridge/photo.png examples/bridge/near.jpg examples/bridge/wide.jpg examples/bridge/day.jpg --cross-check --sheet review.png --report review.json
+~~~
+
+打开 review.png，左边是夜景。先看水面上方有没有小拱孔，再找远处长楼尽头的塔。右边 01、02、03 的编号对应命令里三张参考图。日夜和方向差异大，这一例可能一处标记也没有，仍然可以用照片逐个排除候选。另试一次，把原图也加到参考图末尾并使用新的输出文件名，报告会把该项的 copy_of 指向 0。
+
+只要排序就省略两个输出选项。用 Pillow 能筛查缩略图和镜像，已有 OpenCV SIFT 和 NumPy 时才进行局部匹配。命令不下载素材，不自动安装软件。检查图和报告含用户材料，仅供本人复核，不能直接代替可发布的图文。[参数、结果含义与限制](../skills/photo-clue/references/ranking.md)
+
 ## 取证与复核
 
 先用 Agent 查阅外部资料，再按[证据手册](../skills/photo-clue/references/evidence.md)填入实际查阅记录、实拍来源和结论对应的对比镜头。下面的文件名是占位示例。frame 读取本地有权使用的视频，记录实际时间。compare 用同尺寸图检查是否可能来自同一张原片。两个命令都不上传素材。

@@ -39,6 +39,8 @@ The agent pauses after two consecutive rounds without a meaningful change, or af
 
 Say “Keep looking” to resume in the same conversation. The agent carries over the sources, competing explanations and open questions. A crop or repost is still the original photo. A failed request uses time but leaves the completed-round count unchanged. New hints stay separate from the first guess. [Replay the bridge record](docs/recipes.md#复核一份查证记录).
 
+Ask “Show me the original next to the photos you found.” The [private review sheet](docs/recipes.md#把实拍并排看) keeps each view intact. Matching numbers point to details worth checking. A possible crop or mirror is flagged for source review. Low matches and counterexamples stay in the list. This feature is in the repository from 0.7.0. Check the version if using a release archive.
+
 Continue in the same conversation when you want an output.
 
 - “Mark those two clues on the photo.”
@@ -58,6 +60,12 @@ npx skills add paiwoo/photo-clue-skill --skill photo-clue -a codex
 The agent reads the photo and verifies sources when permitted. Local tools handle composition and export. Image rendering needs Python 3.9+, Pillow 9.2+ and a suitable font. Video adds FFmpeg with libx264, the AAC encoder for sound and ffprobe. Only the features you use require these dependencies.
 
 ## Run the example
+
+For a side-by-side check with the bundled bridge photos, use a fresh output name. Python 3.9+ and Pillow 9.2+ are enough for thumbnail checks and the sheet. When OpenCV 4 with SIFT and NumPy are already available, the command also ranks details and screens for aligned crops. It never fetches images. Viewpoint changes can leave the bridge photos with no reliable markers. Inspect the structures yourself.
+
+~~~sh
+python skills/photo-clue/scripts/photo_clue.py rank examples/bridge/photo.png examples/bridge/near.jpg examples/bridge/wide.jpg examples/bridge/day.jpg --cross-check --sheet review.png
+~~~
 
 ~~~sh
 python tools/demo.py --out work/arch

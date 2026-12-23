@@ -175,11 +175,17 @@ def local(root, name):
 
 
 def source(root, name):
-    p = local(root, name)
-    with Image.open(p,formats=('JPEG','PNG','WEBP')) as im:
-        need(im.width*im.height < 60000000, 'Reduce very large working copies first')
-        a = ImageOps.exif_transpose(im).convert('RGB')
-    a.thumbnail((2800,2800), Image.Resampling.LANCZOS)
+    return working_image(local(root,name), 2800)
+
+
+def working_image(path, limit):
+    try:
+        with Image.open(path,formats=('JPEG','PNG','WEBP')) as im:
+            need(im.width*im.height < 60000000, 'Reduce very large working copies first')
+            a = ImageOps.exif_transpose(im).convert('RGB')
+    except Image.DecompressionBombError as exc:
+        raise ValueError('Reduce very large working copies first') from exc
+    a.thumbnail((limit,limit), Image.Resampling.LANCZOS)
     a.info.clear()
     return a
 

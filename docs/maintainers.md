@@ -9,7 +9,7 @@
 | skills/photo-clue/agents/ | 宿主显示名和默认入口 |
 | skills/photo-clue/references/ | 候选复核、出图、视频或维护时按需读取的步骤 |
 | skills/photo-clue/profiles/ | 可比较、能追溯的模拟屏幕设置 |
-| skills/photo-clue/scripts/ | photo_clue.py 分派命令。investigation 复核候选、冲突和同图续查，evidence 核对查证记录和可见的比对，sections 处理等比例截面，plan 管输入与排字，safe 管位置，composition 和 callouts 管画面，export 和 score 管输出，bundle 和 updates 管版本 |
+| skills/photo-clue/scripts/ | photo_clue.py 分派命令。investigation 复核候选、冲突和同图续查，ranking 和 review_sheet 筛相近图片并制作本地复核图，evidence 核对查证记录和可见的比对，sections 处理等比例截面，plan 管输入与排字，safe 管位置，composition 和 callouts 管画面，export 和 score 管输出，bundle 和 updates 管版本 |
 | examples/bridge/ | 教程用的无字练习图、三张实拍、查证和渲染计划。含作者及各照片许可 |
 | examples/arch/ | 有许可和来源的照片、实拍视频抽帧、两个可复跑计划、样图、检查图与成片 |
 | tools/ | 本地演示和白名单打包，独立包不需要这些开发文件 |

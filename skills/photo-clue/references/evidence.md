@@ -29,6 +29,7 @@
 
 ~~~sh
 python C frame walk.mp4 --at 11.2 --out walk.png --report frame.json
+python C rank input.jpg reference1.png reference2.png --cross-check --sheet review.png
 python C compare input.jpg reference1.png reference2.png
 python C check PLAN --evidence --profile vertical --report inspection.json
 ~~~
@@ -37,6 +38,10 @@ python C check PLAN --evidence --profile vertical --report inspection.json
 - compare 只用于方向校正后尺寸相同、视野相同的图。逐个像素求三个颜色通道绝对差的平均值，范围 0–255。接近零提示可能是同源副本，另用云、树梢、阴影和原始说明确认。数值大不能排除同一地点，裁切或色调变化都会拉高它。
 
 ## 怎么把真实查证写进工程
+
+按[实拍排序与同源检查](ranking.md)复查材料。正式图文、视频和带证据检查的工程会重新读取实际副本。发现题图或两张对照高度疑似同源时，核对原始来源。重复参考去掉一份，复用同一文件解释多个细节。查证记录里已标为同组的照片不作独立证据。同组不能既证明一个地点又作独立反例。遇到疑似误报，改用确实能区分的另一张实拍，别把关系改成虚假的同源图注。
+
+报告里的 evidence.copy_screen 记录检查方法、参考图数量，以及参考图之间是否做了局部匹配。仅缩略图筛查、参考图超过 16 张或素材角度变化大时，还需按来源逐个检查裁片和同组照片。只做并排复核时可省略成片计划。
 
 对新地点工程，沿用[候选与查证记录](investigation.md)中的 case，补齐正式使用的输入摘要、画面和授权。把已检验的真实发现和事后为讲解选的对照分开写，先查证再选材，不倒写时间。旧工程没有 investigation 时按原有结构检查。冲突未解可制作说明为何尚未区分的 open 分析，不能做确定地标的揭晓。
 

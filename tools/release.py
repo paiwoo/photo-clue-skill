@@ -24,7 +24,7 @@ REPO_FILES = [
     'examples/bridge/README.md','examples/bridge/CREDITS.md','examples/bridge/photo.png',
     'examples/bridge/day.jpg','examples/bridge/near.jpg','examples/bridge/wide.jpg',
     'examples/bridge/one.json','examples/bridge/plan.json',
-    'tests/test_evidence.py','tests/test_investigation.py','tests/test_render.py','tests/test_updates.py','tests/behavior.md',
+    'tests/test_evidence.py','tests/test_investigation.py','tests/test_rank.py','tests/test_render.py','tests/test_updates.py','tests/behavior.md',
     '.github/ISSUE_TEMPLATE/issue.yml','.github/ISSUE_TEMPLATE/feature.yml',
     '.github/PULL_REQUEST_TEMPLATE.md','.github/workflows/check.yml'
 ]

@@ -1,6 +1,6 @@
 # 安装、提醒和回退
 
-默认只给当前项目安装一份。以下的 C 是 `skills/photo-clue/scripts/photo_clue.py` 在你电脑上的实际路径。可以让 Agent 操作。安装前先核对作者、仓库和目录，保留已有文件。只有制作图或影片才需要渲染环境。
+默认只给当前项目安装一份。以下的 C 是 `skills/photo-clue/scripts/photo_clue.py` 在你电脑上的实际路径。可以让 Agent 操作。安装前先核对作者、仓库和目录，保留已有文件。普通查证无需 Python。可选的本地实拍排序与并排图使用 Pillow，跨尺寸局部比对再使用已有的 OpenCV SIFT 和 NumPy。无需为查地点安装它们。
 
 ## 选一个入口
 
@@ -16,6 +16,8 @@ npx skills update -p photo-clue
 3. **已有源码**。完整源码解压后，可让 Agent 直接读 `skills/photo-clue/SKILL.md` 或复制该目录。手工复制的源码和 GitHub 的自动源码压缩包没有发行附件的文件清单，按实际来源更新。不要将整个仓库都塞进技能目录。
 
 [Codex 技能说明](https://developers.openai.com/codex/skills/)。在 Codex 中选择 `$photo-clue`，应看到「Photo Clue · 图片线索」。未出现时检查目录层级和宿主重新加载。旧的 `photo-clue-video` 不会被自动删除。旧工程请保留 plan.json 和它引用的素材。用新目录导出，旧脚本参数见[兼容入口](recipes.md)。
+
+0.7.0 新增的实拍排序以本地 version 为准。GitHub 的最新正式附件可能早于 main 分支。需立即试用源码里的能力时，可让 Agent 读取该分支的 SKILL.md，在新项目中单独验证，保留原有安装。
 
 ## 在本地检查
 
