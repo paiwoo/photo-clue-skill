@@ -38,13 +38,16 @@ python C check PLAN --evidence --profile vertical --report inspection.json
 
 ## 怎么把真实查证写进工程
 
+对新地点工程，沿用[候选与查证记录](investigation.md)中的 case，补齐正式使用的输入摘要、画面和授权。把已检验的真实发现和事后为讲解选的对照分开写，先查证再选材，不倒写时间。旧工程没有 investigation 时按原有结构检查。冲突未解可制作说明为何尚未区分的 open 分析，不能做确定地标的揭晓。
+
 这些字段由 Agent 填，用户无需读写 JSON。plan.json 的顶层和 scenes 并列放一个 case。源文件和镜头只保留有权在本次用途使用的部分，详细的未采用资料留在私有记录中。
 
 - input 为工作副本文件名，第一镜展示它。prior 记录先前判断、已知答案或用户提供的背景。未查证的初猜只决定索引方向。
-- research 按实际发生的顺序记录已完成的查阅。每项含 route、ref、result，分别写明查法、原始 URL 或授权资料标识、实际观察及其对下一步的影响。直达图库照实写，不能伪造词或排名。另核对来自哪个原始摄影者以及是同源或独立。已验证的工程允许离线复跑，复跑不产生新检索记录。
+- research 按实际发生的顺序记录已完成的查阅。每次实际查阅含 route、ref、result，分别写明查法、原始 URL 或授权资料标识、实际观察及其对下一步的影响。直达图库照实写，不能伪造词或排名。另核对来自哪个原始摄影者以及是同源或独立。已验证的工程允许离线复跑，复跑不产生新检索记录。访问失败用 blocked 单列，不作已查实的来源。
 - sources 的键是参与画面的每个外部工作文件名。值含 ref、credit、use、relation。ref 用实际来源 URL 或 local:相册内的非敏感编号。credit 是署名，use 写清许可或仅限内审。relation 取 independent（不同拍摄）或 same_photo（同一次拍摄的版本），后者需要在据此引用说明时补 original_caption。视频帧填 frame_seconds。可写 sha256 锁定核对过的副本。首张图原本有公开出处时，另记 original_ref。
 - 对照镜头中 image 是 input，other 是实证图片。标明 label 和 other_label，给够时间看，至少 3 秒。test.feature 要在本镜标题或字幕里原样出现。test.finding 用 shared（共性）、contrast（差异）、unclear（受阻）、match（吻合）或 same（同源）。match 要两图分别描线，或至少三个对应点，或做等比例量宽。相近视角的局部细节用上下两格，原图版本比对可以使用 wipe。图库按出现顺序陈列，外观不提前泄露选项。
-- claims 每项含 scope、text 和 from。from 从 1 开始，指向已经呈现的对照镜头。landmark 至少有独立实拍的吻合，还要另一处特征或能区分候选的检验。caption 只确认与同源原片一致的图注原文，原句上屏。open 保留未决问题，要显示具体冲突或疑点。有 open 结论时必须提供 case.limit，说明仍未解决的具体问题，并原样出现在结尾。已确认的地标或图注一般省略这个字段。若确有影响结论的限制才提供并原样展示。收尾直接回答用户提出的问题，不追加无关的未知项。
+- claims 每项含 scope、text 和 from。from 从 1 开始，指向已经呈现的对照镜头。landmark 至少有一次独立实拍 match，再有第二处 match 或能区分候选的 contrast。shared、unclear、same 不补足这一要求。caption 只确认与同源原片一致的图注原文，原句上屏。open 保留未决问题，要显示具体冲突或疑点。有 open 结论时必须提供 case.limit，说明仍未解决的具体问题，并原样出现在结尾。已确认的地标或图注一般省略这个字段。若确有影响结论的限制才提供并原样展示。收尾直接回答用户提出的问题，不追加无关的未知项。
+- 带 investigation 时，必须由 Agent 在核实后明确写入 investigation.answer。landmark 的 text 与该候选名一致，match 对应该候选的独立实拍，contrast 对应另一候选仍成立的独立反证。research 中的 ref、feature 与画面所用出处和 test.feature 分别一致。不同地点可对照同一特征。两张同组照片不能一张支持主选、另一张充当独立反例。对照的特征名取画面中的稳定短语，换字幕也不要将同一特征重复计数。
 - 示范片的第 4 镜遇到不吻合的视频帧，第 5、6 镜分别查了拱脚和拱顶。这个结构不限定别的题材必须有几个检索词、多少候选或多少镜。
 
 ### 两类可复用的校准

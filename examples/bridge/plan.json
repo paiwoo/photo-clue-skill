@@ -5,6 +5,21 @@
     "original_ref": "https://commons.wikimedia.org/wiki/File:Pont_Vieux_et_Cath%C3%A9drale_Saint-Nazaire.jpg",
     "original_credit": "Christian Ferrer",
     "original_use": "https://creativecommons.org/licenses/by/4.0/",
+    "investigation": {
+      "input_sha256": "3ff47e27f3b724b86a7e0d1cfcb222e134bfe0e87254ac85e3b0adcec938db2f",
+      "scope": "河上多孔石拱桥，桥后有高塔和长楼",
+      "candidates": {
+        "贝济耶老桥": "",
+        "卡尔卡松老桥": "",
+        "阿尔比老桥": ""
+      },
+      "rounds": [
+        {"question": "桥墩上的小拱孔和桥后建筑能出现在同一处吗？", "through": 4},
+        {"question": "另外两座同名老桥的尖顶和桥墩结构也相符吗？", "through": 6},
+        {"question": "结论形成后，哪些许可实拍能呈现差异，原图说明写了什么？", "through": 11}
+      ],
+      "answer": "贝济耶老桥"
+    },
     "sources": {
       "near.jpg": {
         "relation": "independent",
@@ -35,36 +50,57 @@
       {
         "checked": "2026-12-22",
         "route": "以“法国 石拱桥 教堂 法国南部 古老石桥 拱洞”找相近外观",
+        "finding": "shared",
         "ref": "https://pic.sogou.com/pics?query=%E6%B3%95%E5%9B%BD%20%E7%9F%B3%E6%8B%B1%E6%A1%A5%20%E6%95%99%E5%A0%82%20%E6%B3%95%E5%9B%BD%E5%8D%97%E9%83%A8%20%E5%8F%A4%E8%80%81%E7%9F%B3%E6%A1%A5%20%E6%8B%B1%E6%B4%9E",
         "result": "不少多孔石桥，桥拱数量和夜灯不够区分。"
       },
       {
         "checked": "2026-12-22",
         "route": "查首选桥梁的法语名称",
+        "candidate": "贝济耶老桥",
+        "feature": "桥名与河流",
+        "relation": "context",
+        "finding": "shared",
         "ref": "https://fr.wikipedia.org/wiki/Pont_Vieux_de_B%C3%A9ziers",
         "result": "Pont Vieux de Béziers 横跨奥尔布河。"
       },
       {
         "checked": "2026-12-22",
         "route": "查看法国文化部刊登的贝济耶市照片",
+        "candidate": "贝济耶老桥",
+        "feature": "小拱孔",
+        "relation": "independent",
+        "finding": "match",
         "ref": "https://www.culture.gouv.fr/regions/drac-occitanie/actualites/actualite-a-la-une/Beziers-labellisee-Ville-d-art-et-d-histoire",
         "result": "桥墩上方可见小拱孔，后方有方塔与连续长楼。"
       },
       {
         "checked": "2026-12-22",
         "route": "对照埃罗省旅游资料",
+        "candidate": "贝济耶老桥",
+        "feature": "桥和主教座堂的相对位置",
+        "relation": "independent",
+        "finding": "match",
         "ref": "https://www.herault-tourisme.com/fr/handitourisme/nos-experiences-pour-tous/beziers-des-9-ecluses-aux-allees-pierre-paul-riquet/",
         "result": "从老桥到圣纳泽尔主教座堂的关系与照片一致，白天也能看到桥后长楼。"
       },
       {
         "checked": "2026-12-22",
         "route": "公开影像分类核查另一座同名桥梁",
+        "candidate": "卡尔卡松老桥",
+        "feature": "一排尖顶",
+        "relation": "independent",
+        "finding": "exclude",
         "ref": "https://commons.wikimedia.org/wiki/Category:Pont-Vieux_%28Carcassonne%2C_Aude%29",
         "result": "卡尔卡松的桥后有一排锥形尖顶。"
       },
       {
         "checked": "2026-12-22",
         "route": "查看阿尔比实景",
+        "candidate": "阿尔比老桥",
+        "feature": "小拱孔",
+        "relation": "independent",
+        "finding": "exclude",
         "ref": "https://commons.wikimedia.org/wiki/Category:Vieux_pont_d'Albi",
         "result": "近处桥墩的结构不同。"
       },
@@ -72,23 +108,49 @@
         "checked": "2026-12-22",
         "route": "核查对照照片、作者及许可",
         "ref": "https://commons.wikimedia.org/wiki/File:Albi_-_Vieux_pont_et_cath%C3%A9drale.jpg",
+        "candidate": "阿尔比老桥",
+        "feature": "小拱孔",
+        "relation": "independent",
+        "finding": "exclude",
         "result": "阿尔比老桥的这一处桥墩上没有题图里的小拱孔。"
       },
       {
         "checked": "2026-12-22",
         "route": "核查对照照片、作者及许可",
         "ref": "https://commons.wikimedia.org/wiki/File:Carcassonne_-_Panorama_of_the_Bridge_over_the_Aude_River_(tone-mapping).jpg",
+        "candidate": "卡尔卡松老桥",
+        "feature": "一排尖顶",
+        "relation": "independent",
+        "finding": "exclude",
         "result": "卡尔卡松同样是跨河拱桥，远处为多个锥顶和城墙。"
       },
       {
         "checked": "2026-12-22",
         "route": "核查对照照片、作者及许可",
         "ref": "https://commons.wikimedia.org/wiki/File:B%C3%A9ziers_Le_Palais_Cath%C3%A9drale_Saint_Nazaire_Sur_Le_Vieux_Pont_(162089641).jpeg",
-        "result": "独立日景。桥墩上有小拱孔。左为两座高塔，下有一列拱形凹进，长楼接到最右侧矮方塔。"
+        "candidate": "贝济耶老桥",
+        "feature": "小拱孔",
+        "relation": "independent",
+        "finding": "match",
+        "result": "独立日景。桥墩上有小拱孔。"
+      },
+      {
+        "checked": "2026-12-22",
+        "route": "同一张日景里的第二处结构",
+        "ref": "https://commons.wikimedia.org/wiki/File:B%C3%A9ziers_Le_Palais_Cath%C3%A9drale_Saint_Nazaire_Sur_Le_Vieux_Pont_(162089641).jpeg",
+        "candidate": "贝济耶老桥",
+        "feature": "长楼尽头",
+        "relation": "independent",
+        "finding": "match",
+        "result": "左为两座高塔，下有一列拱形凹进，长楼接到最右侧矮方塔。"
       },
       {
         "checked": "2026-12-22",
         "route": "封存地点判断后才打开最初抽样的照片说明",
+        "candidate": "贝济耶老桥",
+        "feature": "原图说明",
+        "relation": "same_photo",
+        "finding": "match",
         "ref": "https://commons.wikimedia.org/wiki/File:Pont_Vieux_et_Cath%C3%A9drale_Saint-Nazaire.jpg",
         "result": "Christian Ferrer 的原图明确标出桥名、教堂、河流和城市，仅用于揭晓。"
       }
@@ -447,7 +509,7 @@
       "label": "题图",
       "other_label": "贝济耶",
       "test": {
-        "feature": "小拱孔出现了",
+        "feature": "小拱孔",
         "finding": "match"
       },
       "box": [

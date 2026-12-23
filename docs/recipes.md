@@ -30,7 +30,21 @@ python skills/photo-clue/scripts/photo_clue.py checkpoint --elapsed 300 --rounds
 python skills/photo-clue/scripts/photo_clue.py checkpoint --rounds gain flat flat --candidate
 ~~~
 
-三例依次为继续、因无有效候选且到时暂停、虽有候选仍因连续两轮无进展暂停。elapsed 为本段外查的秒数，缺少时钟可省略。rounds 按先后记录本段已完成的轮次。gain 表示查证推进，flat 表示没有影响范围、候选或独立证据。candidate 仅用于已有外部实景支持的具体候选。数字不代表置信度。已有结论可直接结束。用户同意再查才重计下一段，并沿用前面的材料。
+三例依次为继续、因无有效候选且到时暂停、虽有候选仍因连续两轮无进展暂停。elapsed 为本段外查的秒数，缺少时钟可省略。rounds 按先后记录本段已完成的轮次。gain 表示查证推进，flat 表示没有影响范围、候选或独立证据。blocked 表示一次受阻的尝试，它消耗时间，不增加也不清零连续停滞的轮数。candidate 仅用于已有外部实景支持的具体候选。数字不代表置信度。已有结论可直接结束。用户同意再查才重计下一段，并沿用前面的材料。
+
+## 复核一份查证记录
+
+只想接着查，在原对话说「继续查，先不给提示」即可。想复核老桥示例，在仓库根目录运行以下命令。它只需 Python 标准库，不会联网、读取照片或改写计划。输出含答案。
+
+~~~sh
+python -B -S skills/photo-clue/scripts/photo_clue.py checkpoint --record examples/bridge/plan.json
+~~~
+
+先看 action。answered 表示 Agent 给出的地名满足记录层面的要求，continue 表示可继续核对，pause 表示先交还判断权。展开 candidates 能看到各个地点的支持、冲突、排除理由和缺口。这个例子把原片图注放在最后，分开记录最初查证和为影片另选的照片。轮次按已有查阅记录分组，未推测原始耗时。
+
+需要诊断其他问题时，参见[记录格式与暂停示例](../skills/photo-clue/references/investigation.md)。可传一个带 investigation 的 case、包含 case 的工程，或用 `--record -` 从标准输入接收。输出是摘要，续查保留原有记录，在末尾补新资料。纯对话默认不在磁盘自动留档，换会话时需有用户指定的记录才能恢复。没有记录时仍可直接按文字规则工作。
+
+新建图文或视频工程时，由 Agent 核对输入照片摘要、最终地名、每个可见特征与对应的实拍出处。只有明确填写了与结论一致的 investigation.answer，才可用带记录的工程揭晓地标。暂停或未决仍可制作展示具体疑点的分析。导出带 --report 时可查看 evidence.investigation 中的候选状态，报告和原始查阅资料应保持私有。
 
 ## 取证与复核
 

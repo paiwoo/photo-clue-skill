@@ -57,6 +57,116 @@ class Evidence(unittest.TestCase):
         self.assertIn('layout only',self.cli('check',self.file))
         self.assertIn('layout only',self.cli('image',self.file,'--scene','2','--out','one.png'))
 
+    def link_record(self):
+        from hashlib import sha256
+        records=self.case['research']
+        for row in records:
+            row['finding']='unclear'
+        for scene in self.scenes:
+            if 'test' not in scene:
+                continue
+            test=scene['test']
+            ref=self.case['sources'][scene['other']]['ref']
+            row=next(r for r in records if r['ref']==ref)
+            finding=test['finding']
+            row.update(relation='independent',feature=test['feature'],
+                       candidate='另一座石拱' if finding=='contrast' else '精致拱门',
+                       finding='exclude' if finding=='contrast' else finding)
+        self.case['investigation']=dict(scope='天然石拱', answer='精致拱门', candidates={'精致拱门':'','另一座石拱':''},
+            input_sha256=sha256((self.root/self.case['input']).read_bytes()).hexdigest(),
+            rounds=[dict(question='两只拱脚和顶部的形状是否相符？',through=len(records))])
+
+    def test_a_different_input_cannot_inherit_a_landmark_claim_with_the_same_filename(self):
+        self.link_record()
+        self.assertEqual(self.check()['claims'][0]['text'],'精致拱门')
+        self.case['investigation']['input_sha256']='0'*64
+        with self.assertRaisesRegex(ValueError,'input photo'):
+            self.check()
+
+    def test_unresolved_conflict_blocks_a_definitive_video_or_carousel_before_export(self):
+        self.link_record()
+        self.case['research'].append(dict(route='核对异年实拍',candidate='精致拱门',feature='拱顶',
+            finding='conflict',relation='independent',ref='local:second',result='拱顶突出方向相反'))
+        self.case['investigation']['rounds'][0]['through']+=1
+        self.file.write_text(json.dumps(self.plan),'utf8')
+        for kind,dest in [('cards','pages'),('video','film.mp4')]:
+            self.assertIn('disputed',self.cli(kind,self.file,'--out',dest,ok=False))
+            self.assertFalse((self.root/dest).exists())
+
+    def test_one_candidates_photo_cannot_prove_a_different_candidate(self):
+        self.link_record()
+        wrong=next(r for r in self.case['research'] if r.get('feature')=='左脚先收窄')
+        # Already excluded, so the failure must be about the shot, not a tie between valid places.
+        wrong['candidate']='另一座石拱'
+        with self.assertRaisesRegex(ValueError,'same candidate'):
+            self.check()
+        wrong['candidate']='精致拱门'
+        wrong['feature']='只有天空颜色相似'
+        with self.assertRaisesRegex(ValueError,'same candidate'):
+            self.check()
+
+    def test_shared_or_unclear_features_cannot_be_the_second_decisive_check(self):
+        self.link_record()
+        self.case['claims'][0]['from']=[4,5]
+        with self.assertRaisesRegex(ValueError,'second'):
+            self.check()
+        self.case['claims'][0]['from']=[3,5]
+        self.assertEqual(len(self.check()['claims']),1)
+
+    def test_a_blocked_page_cannot_stand_in_for_reviewing_an_alternative(self):
+        self.link_record()
+        row=next(r for r in self.case['research'] if r['ref']==self.case['sources']['turret.jpg']['ref'])
+        row['finding']='blocked'
+        with self.assertRaisesRegex(ValueError,'source'):
+            self.check()
+        row['finding']='shared'
+        with self.assertRaisesRegex(ValueError,'alternative'):
+            self.check()
+
+    def test_a_recorded_but_open_gap_prevents_a_reveal_and_allows_an_open_report(self):
+        self.link_record()
+        self.case['investigation']['candidates']['精致拱门']='拱顶无法看清'
+        with self.assertRaisesRegex(ValueError,'remaining'):
+            self.check()
+        del self.case['investigation']['answer']
+        self.case['claims']=[{'scope':'open','text':'两处仍难区分','from':[3,4]}]
+        self.case['limit']='拱顶无法看清'
+        self.scenes[-1]=dict(image='photo.jpg',title='两处仍难区分',caption=self.case['limit'])
+        self.assertEqual(self.check()['claims'][0]['scope'],'open')
+
+    def test_a_helper_warning_is_also_checked_for_older_plans_without_an_investigation(self):
+        for section in (self.plan,self.case):
+            section['board']={'main_mismatch':'Different results'}
+            with self.assertRaisesRegex(ValueError,'main_mismatch'):
+                self.check()
+            del section['board']
+        self.assertEqual(self.check()['claims'][0]['scope'],'landmark')
+
+    def test_distinct_bridges_can_disagree_on_the_same_detail(self):
+        example=BASE/'examples/bridge/plan.json'
+        case=read_case(example)
+        case['claims'][0]['from']=[3,5]
+        result=review(example.parent,read_plan(example),case)
+        self.assertEqual(result['claims'][0]['text'],'贝济耶老桥')
+
+    def test_review_reports_decisions_without_copying_unrelated_notes(self):
+        path=BASE/'examples/bridge/plan.json'
+        case=read_case(path)
+        case['prior']='Private clue, do not include in render audit'
+        report=review(path.parent,read_plan(path),case)
+        self.assertEqual(report['investigation']['answer'],'贝济耶老桥')
+        self.assertEqual(report['investigation']['statuses']['阿尔比老桥'],'excluded')
+        self.assertNotIn(case['prior'],json.dumps(report,ensure_ascii=False))
+
+    def test_an_unfinished_investigation_does_not_become_a_reveal_at_render_time(self):
+        plan=BASE/'examples/bridge/plan.json'
+        case=read_case(plan)
+        del case['investigation']['answer']
+        case['investigation']['rounds'][-1]['stop']='exhausted'
+        case['investigation']['next']='回看尚未核实的同向照片'
+        with self.assertRaisesRegex(ValueError,'explicit answer'):
+            review(plan.parent,read_plan(plan),case)
+
     def test_real_demo(self):
         data=self.check()
         self.assertEqual({t['finding'] for t in data['tests'].values()},{'match','unclear','contrast'})
@@ -225,6 +335,11 @@ class CheckpointTests(unittest.TestCase):
 
     def test_one_round_is_not_stagnation(self):
         self.assertEqual(self.call('--rounds','flat','--elapsed','299')['action'],'continue')
+
+    def test_busy_source_spends_time_but_is_neither_progress_nor_a_completed_round(self):
+        self.assertEqual(self.call('--rounds','flat','blocked')['stalled'],1)
+        self.assertEqual(self.call('--rounds','flat','blocked','flat')['reasons'],['two_stalled_rounds'])
+        self.assertEqual(self.call('--rounds','blocked','--elapsed','300')['reasons'],['five_minutes_without_candidate'])
 
     def test_pause_without_clock_even_with_candidate(self):
         status=self.call('--rounds','gain','flat','flat','--candidate')

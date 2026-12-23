@@ -7,26 +7,10 @@ import shutil
 import subprocess
 import sys
 sys.dont_write_bytecode = True
+from investigation import checkpoint, read_record
+
 HOME = Path(__file__).resolve().parent.parent
 VERSION = (HOME/'VERSION').read_text('utf8').strip()
-
-
-def checkpoint(rounds, elapsed=None, candidate=False):
-    """Check an unresolved search segment. The agent supplies evidence judgments."""
-    if elapsed is not None and (type(elapsed) is not int or elapsed < 0):
-        raise ValueError('Elapsed seconds must be a non-negative integer')
-    flat = 0
-    for item in rounds:
-        if item not in ('gain', 'flat'):
-            raise ValueError('A completed round must be gain or flat')
-        flat = flat + 1 if item == 'flat' else 0
-    reasons = []
-    if flat >= 2:
-        reasons.append('two_stalled_rounds')
-    if elapsed is not None and elapsed >= 300 and not candidate:
-        reasons.append('five_minutes_without_candidate')
-    return dict(action='pause' if reasons else 'continue', reasons=reasons,
-                stalled=flat, elapsed_seconds=elapsed, candidate=candidate)
 
 
 def doctor(args):
@@ -70,8 +54,9 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command',required=True)
     commands.add_parser('version',help='show the installed version offline')
     point = commands.add_parser('checkpoint',help='evaluate the default pause rules for an open search')
+    point.add_argument('--record',metavar='FILE',help='review a local case or plan, or read UTF-8 JSON from -')
     point.add_argument('--elapsed',type=int,metavar='SECONDS',help='active lookup time since the start or last consent')
-    point.add_argument('--rounds',nargs='+',choices=['gain','flat'],default=[],help='completed rounds, oldest first')
+    point.add_argument('--rounds',nargs='+',choices=['gain','flat','blocked'],default=[],help='checks in order, ignoring blocked attempts')
     point.add_argument('--candidate',action='store_true',help='at least one specific candidate has external support')
     doc = commands.add_parser('doctor',help='inspect just the prerequisites you need')
     doc.add_argument('mode',choices=['analysis','image','video'],default='analysis',nargs='?')
@@ -112,9 +97,15 @@ def main(argv=None):
         if args.command=='version':
             print(VERSION)
         elif args.command=='checkpoint':
-            if args.elapsed is None and not args.rounds:
-                raise ValueError('Supply elapsed seconds or completed rounds')
-            print(json.dumps(checkpoint(args.rounds,args.elapsed,args.candidate)))
+            if args.record is not None:
+                if args.elapsed is not None or args.rounds or args.candidate:
+                    raise ValueError('Use --record alone. Include time and evidence in the record')
+                status = read_record(args.record)
+            else:
+                if args.elapsed is None and not args.rounds:
+                    raise ValueError('Supply elapsed seconds or completed rounds')
+                status = checkpoint(args.rounds,args.elapsed,args.candidate)
+            print(json.dumps(status,ensure_ascii=False))
         elif args.command=='frame':
             from evidence import capture
             capture(args)

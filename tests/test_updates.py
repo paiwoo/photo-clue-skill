@@ -57,6 +57,21 @@ class Releases(unittest.TestCase):
         self.assertFalse(any(p.endswith(('.jpg','.png','.mp4','.wav')) for p in self.files))
         self.assertIn('vision-enabled',self.cli('doctor','analysis'))
 
+    def test_investigation_is_required_only_for_new_standalone_bundles(self):
+        self.assertIn('scripts/investigation.py',self.files)
+        self.assertIn('references/investigation.md',self.files)
+        for release in ('0.5.1','0.6.0'):
+            older=dict(self.files)
+            older['VERSION']=(release+'\n').encode()
+            older['SKILL.md']=older['SKILL.md'].replace(self.v.encode(),release.encode())
+            del older['scripts/investigation.py'],older['references/investigation.md']
+            older['FILES.json']=json.dumps(bundle.manifest(older)).encode()
+            if release=='0.5.1':
+                self.assertEqual(bundle.unpack(bundle.pack(older)),older)
+            else:
+                with self.assertRaisesRegex(ValueError,'Incomplete'):
+                    bundle.verify(older)
+
     def test_a_pre_evidence_backup_remains_restorable(self):
         old=dict(self.files)
         for key in ['scripts/evidence.py','scripts/sections.py','references/evidence.md']:

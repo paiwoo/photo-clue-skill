@@ -37,6 +37,8 @@ A location question triggers research by default. The agent converts visible det
 
 The agent pauses after two consecutive rounds without a meaningful change, or after five minutes of active research without a supported candidate. It reports the narrowest defensible area, the evidence for and against each remaining candidate, weaker leads, and what might resolve the question. You can continue without hints, share a broad clue, or stop. When a clock is unavailable, only the round rule applies. The agent checks between lookups. No background timer runs.
 
+Say “Keep looking” to resume in the same conversation. The agent carries over the sources, competing explanations and open questions. A crop or repost is still the original photo. A failed request uses time but leaves the completed-round count unchanged. New hints stay separate from the first guess. [Replay the bridge record](docs/recipes.md#复核一份查证记录).
+
 Continue in the same conversation when you want an output.
 
 - “Mark those two clues on the photo.”

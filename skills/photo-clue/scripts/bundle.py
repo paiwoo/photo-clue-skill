@@ -14,7 +14,8 @@ REPO = 'paiwoo/photo-clue-skill'
 NAME = 'photo-clue'
 MANIFEST = 'FILES.json'
 MAX = 8*1024*1024
-REQUIRED = {'SKILL.md','VERSION','LICENSE','agents/openai.yaml','scripts/photo_clue.py',
+INVESTIGATION = {'scripts/investigation.py','references/investigation.md'}
+REQUIRED = INVESTIGATION | {'SKILL.md','VERSION','LICENSE','agents/openai.yaml','scripts/photo_clue.py',
             'scripts/updates.py','scripts/bundle.py','scripts/safe.py','scripts/composition.py',
             'scripts/sections.py','scripts/evidence.py','scripts/plan.py','scripts/callouts.py','scripts/export.py','scripts/score.py','references/making.md',
             'references/evidence.md','references/updates.md','profiles/vertical.json','profiles/xhs.json','profiles/wechat.json'}
@@ -51,6 +52,9 @@ def manifest(files):
 
 def verify(files):
     mandatory=REQUIRED
+    # Keep genuine pre-0.6 backups restorable without relaxing the new package layout.
+    if files.get('VERSION',b'').strip() in (b'0.3.0',b'0.4.0',b'0.5.0',b'0.5.1'):
+        mandatory=mandatory-INVESTIGATION
     if files.get('VERSION',b'').strip()==b'0.3.0':
         # That release predates evidence checking. Keep its original backup restorable.
         mandatory=mandatory-{'scripts/evidence.py','scripts/sections.py','references/evidence.md'}

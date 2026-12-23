@@ -1,12 +1,12 @@
 """Check what the viewer can inspect. This does not decide where a photo was taken."""
 from hashlib import sha256
 from pathlib import Path
-from urllib.parse import urlsplit
 import json
 import math
 from PIL import Image, ImageChops, ImageOps, ImageStat
 
 from plan import local, source, need, FPS
+from investigation import case_from, check_ref, evaluate, feature_key, origin, reported_conflict
 
 
 def nonempty(value):
@@ -20,7 +20,8 @@ def visible(s):
 
 
 def read_case(path):
-    return json.loads(path.read_text('utf-8-sig')).get('case')
+    data = json.loads(path.read_text('utf-8-sig'))
+    return case_from(data) if 'case' in data else None
 
 
 def distance(a,b):
@@ -37,13 +38,6 @@ def repeat_score(a,b):
     return min(distance(a,b),distance(a,ImageOps.mirror(b)))
 
 
-def check_ref(value):
-    ref = urlsplit(value)
-    need((ref.scheme in ('http','https') and ref.hostname) or
-         (ref.scheme=='local' and ref.path.strip('/ ')), 'Use the actual source URL or local:archive-id')
-    need(not (ref.username or ref.password), 'Keep private source credentials out of plans')
-
-
 def check_source(name,s):
     need(isinstance(s,dict) and s.get('relation') in ('independent','same_photo'),
          f'{name}: state whether this is another capture or the original photo')
@@ -53,6 +47,28 @@ def check_source(name,s):
     if 'frame_seconds' in s:
         sec = s['frame_seconds']
         need(type(sec) in (float,int) and math.isfinite(sec) and sec>=0, 'Invalid frame timestamp')
+
+
+def check_landmark(record, name, checks, catalog):
+    places = record['candidates']
+    # evaluate() has already checked the proposed answer against active conflicts and gaps.
+    need(record.get('answer')==name, 'A landmark claim needs the same explicit answer in the investigation')
+    candidate = places[name]
+    for test in checks:
+        src = catalog[test['reference']]
+
+        def corresponds(row):
+            return (row['relation']=='independent' and row['ref']==src['ref']
+                    and feature_key(row)==feature_key(test))
+
+        if test['finding']=='match':
+            need(any(corresponds(row) for row in candidate['support']),
+                 'Use the same candidate, reference and tested feature in the record and on screen')
+        elif test['finding']=='contrast':
+            need(any(corresponds(row) and origin(row) not in candidate['groups']
+                     for other,place in places.items() if other!=name
+                     for row in place['excluded_by']+place['conflicts']),
+                 'Show a checked difference for a real alternative using a separate capture')
 
 
 def review(root, scenes, case):
@@ -79,8 +95,14 @@ def review(root, scenes, case):
     log = case.get('research')
     need(isinstance(log,list) and log,
          'Research missing. Investigate outside the input, try alternative views and record the results before rendering')
+    record = evaluate(case) if 'investigation' in case else None
+    if record is not None:
+        need(case['investigation'].get('input_sha256')==hashes[original],
+             'Link the record to this exact input photo with investigation.input_sha256')
     visited = set()
     for row in log:
+        if isinstance(row,dict) and row.get('finding')=='blocked':
+            continue
         need(isinstance(row,dict) and all(nonempty(row.get(k)) for k in ('route','ref','result')),
              'Each research entry needs the actual route, source and finding')
         check_ref(row['ref'])
@@ -139,12 +161,18 @@ def review(root, scenes, case):
         findings = {x['finding'] for x in checks}
         scope = c.get('scope')
         if scope=='landmark':
+            need(not reported_conflict(case), 'Review main_mismatch before a landmark reveal')
+            if record is not None:
+                check_landmark(record,c['text'],checks,catalog)
             need('match' in findings, 'A landmark claim needs a matched independent real-world view')
             first=min(j for j in ids if tests[j]['finding']=='match')
             for previous in scenes[:first-1]:
                 need(c['text'] not in previous['title']+'\n'+previous['caption'],
                      'Put candidate names in reference labels. Save the answer until after an on-screen match')
-            need(len({x['feature'] for x in checks if x['finding']!='same'})>=2,
+            details = {feature_key(x) for x in checks if x['finding']=='match'}
+            contrast = any(catalog[x['reference']]['ref']!=catalog[y['reference']]['ref']
+                           for x in checks if x['finding']=='contrast' for y in checks if y['finding']=='match')
+            need(len(details)>=2 or contrast,
                  'Show a second discriminating detail or test a real alternative. Otherwise report the source or uncertainty only')
         elif scope=='caption':
             need(findings=={'same'}, 'Only a comparison with the original can support this source-caption claim')
@@ -160,8 +188,13 @@ def review(root, scenes, case):
             need(bool(findings & {'unclear','shared','contrast'}),'Show what remains ambiguous')
         else:
             raise ValueError('Use landmark, caption or open for the scope. Do not infer camera coordinates')
-    return {'status':'structure checked, visual and source review required','input':original,
-            'research':log,'tests':tests,'claims':claims,'limit':limit,'sources':catalog,'sha256':hashes}
+    report = {'status':'structure checked, visual and source review required','input':original,
+              'research':log,'tests':tests,'claims':claims,'limit':limit,'sources':catalog,'sha256':hashes}
+    if record is not None:
+        report['investigation'] = dict(answer=record.get('answer'), segment=record['segment'],
+                                       statuses={k:p['status'] for k,p in record['candidates'].items()},
+                                       blocked=len(record['blocked']), external_conflict=record['external_conflict'])
+    return report
 
 
 def capture(args):
