@@ -195,6 +195,7 @@ class Evidence(unittest.TestCase):
         case=read_case(plan)
         case['investigation']['same_view']=['小拱孔','长楼尽头']
         scenes=read_plan(plan)
+        scenes[3]=scenes[1]  # Retire the old comparison before reusing its file.
         scenes[5]['other']='wide.jpg'
         case['claims'][0]['from']=[5,6]
         case['sources']['wide.jpg']['ref']=case['sources']['day.jpg']['ref']
@@ -289,6 +290,7 @@ class Evidence(unittest.TestCase):
         case['research'].extend([dict(issue,ref='local:new-survey',finding='resolve',result='旧图的角度有遮挡'),
                                  dict(issue)])
         case['investigation']['rounds'][-1]['through']=13
+        case['claims'][0]['from']=[5,6]  # The old comparison is still visible in scene 3.
         self.file.write_text(json.dumps(data),'utf8')
         self.assertIn('alternative',self.cli('cards',self.file,'--out','bad-pages',ok=False))
         self.assertFalse((self.root/'bad-pages').exists())
@@ -305,6 +307,15 @@ class Evidence(unittest.TestCase):
         scenes[4]['test']['feature']='孔'
         with self.assertRaisesRegex(ValueError,'research_row'):
             review(root,scenes,case)
+
+    def test_reveal_waits_for_the_cited_checks_in_screen_order(self):
+        self.case['claims'][0]['from']=[6,5]
+        self.scenes[5]['tag']='答案 · 精致拱门'
+        with self.assertRaisesRegex(ValueError,'reveal.*6'):
+            self.check()
+        # With the contrast in scene 3, the match in 5 is enough.
+        self.case['claims'][0]['from']=[6,5,3]
+        self.check()
 
     def test_review_reports_decisions_without_copying_unrelated_notes(self):
         path=BASE/'examples/bridge/plan.json'
@@ -401,7 +412,7 @@ class Evidence(unittest.TestCase):
             with self.assertRaises(ValueError):self.check()
         claim['from']=[3,4,5,6]
         self.scenes[0]['title']=claim['text']
-        with self.assertRaisesRegex(ValueError,'after an on-screen'):self.check()
+        with self.assertRaisesRegex(ValueError,'Scene 1.*reveal'):self.check()
 
     def test_require_two_visible_regions_and_respect_a_declared_limit(self):
         original=self.scenes[4]
