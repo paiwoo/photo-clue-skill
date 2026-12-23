@@ -4,7 +4,7 @@
 
 [中文](README.md) · [Downloads](https://github.com/paiwoo/photo-clue-skill/releases/latest) · [One annotated image](examples/arch/clue.png) · [39.9-second film](examples/arch/demo.mp4) · [Installation](docs/install.md) · [Contributing](CONTRIBUTING.md)
 
-Open your project in Codex and send this message.
+Open your project in Codex and send this message. The examples below use the main branch. A standalone release may be older. Check the VERSION file in the skill directory your agent actually loads.
 
 > Install skills/photo-clue from https://github.com/paiwoo/photo-clue-skill in this project. Check that Codex can find it.
 
@@ -80,6 +80,8 @@ Run from a checkout, with a new output directory. Add `--stills-only` to skip vi
 [![Seven views of Delicate Arch with a different landmark, a frame with the opposite orientation and two independent photographs.](examples/arch/pages.jpg)](examples/arch/demo.mp4)
 
 The [review overlay](examples/arch/check.jpg) shows simulated mobile controls. Each page and animation frame is checked against visible areas including the top navigation, right-side actions and lower controls. Review on the target device before sharing. [Profiles and checks](docs/screens.md) · [Commands](docs/recipes.md) · [Test scope](docs/verification.md)
+
+The optional local matcher keeps the raw inlier count. If at least half the inliers cluster in a pair of corners, a shared publisher logo can dominate. From 0.8.2 the review order discounts a cluster of four or more such points. Check what is visible in the scene, including real details near the edge. All original images and copy checks are preserved.
 
 ## Privacy and maintenance
 

@@ -87,6 +87,8 @@ python skills/photo-clue/scripts/photo_clue.py rank input.jpg --list views/photo
 
 例如 review_first 是 [3, 2, 4, 5]，source_first 是 [1, 6]。打开 1 和 6 核实是否同一张照片的不同版本，再看 3 等其他照片能否同时解释题图里的几处细节。不要把同一张原片和它的转载算两份证据。实际输出见[实拍对照说明](../skills/photo-clue/references/ranking.md)。
 
+**标记落在角落时看哪里？** 先看主体。两家媒体可能转载了同一实景，同一媒体也可能给完全不同的照片打上相同标识。局部匹配模式会在报告保留原始数量，若多数对应点只落在角落，对照图会提醒复查主体。标识可帮助查出处，真正能判断地点的仍是场景里的证据。
+
 ## 取证与复核
 
 先用 Agent 查阅外部资料，再按[证据手册](../skills/photo-clue/references/evidence.md)填入实际查阅记录、实拍来源和结论对应的对比镜头。下面的文件名是占位示例。frame 读取本地有权使用的视频，记录实际时间。compare 用同尺寸图检查是否可能来自同一张原片。两个命令都不上传素材。

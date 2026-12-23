@@ -54,7 +54,7 @@ class Rank(unittest.TestCase):
         self.assertEqual([r['copy_reason'] for r in rows[2:]], ['same_file','similar_thumbnail','same_file'])
         self.assertTrue(rows[3]['mirrored'])
         for row in rows:
-            for key in ('inliers', 'matches', 'coverage', 'priority'):
+            for key in ('inliers', 'matches', 'coverage', 'priority', 'corner_inliers', 'review_inliers'):
                 self.assertIsNone(row[key])
             self.assertNotIn('probability', row)
 
@@ -104,6 +104,53 @@ class Rank(unittest.TestCase):
         blank = next(r for r in rows if r['index']==1)
         self.assertEqual(blank['inliers'], 0)
         self.assertFalse(blank['priority'])
+
+    @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
+    def test_shared_corner_artwork_cannot_outrank_the_actual_scene(self):
+        import random
+        rng = random.Random(58)
+        # Textured patches model a common publisher graphic and three scene details.
+        # No third-party images or fonts are necessary to reproduce the failure.
+        def patch(w,h):
+            return Image.frombytes('L',(w,h),rng.randbytes(w*h)).resize((2*w,2*h),Image.Resampling.BICUBIC)
+        logo = patch(78,49)
+        details = [patch(21,21) for i in range(3)]
+        def fixture(name, color, corner=None, scene=False):
+            photo=Image.new('L',(720,480),color)
+            if corner:
+                photo.paste(logo,corner)
+            if scene:
+                for xy,detail in zip([(155,173),(314,358),(518,231)],details):
+                    photo.paste(detail,xy)
+            photo.save(self.root/name)
+        fixture('input.png',40,(551,369),True)
+        fixture('bottom.png',105,(551,369))
+        fixture('top.png',153,(12,12))
+        fixture('scene.png',198,scene=True)
+        brief=json.loads(self.run_cli('rank','input.png','bottom.png','top.png','scene.png',
+                                     '--sheet','private.png','--report','full.json','--brief'))
+        rows=json.loads((self.root/'full.json').read_text('utf8'))['results']
+        self.assertEqual(brief['review_first'][0],3)
+        self.assertEqual(brief['corner_flags'],2)
+        self.assertEqual(brief['marked'],1)
+        self.assertEqual(set(brief['review_first']),{1,2,3})
+        best=rows[0]
+        self.assertEqual(best['review_inliers'],best['inliers'])
+        self.assertGreaterEqual(len(best['points']),2)
+        for row in rows[1:]:
+            self.assertGreater(row['inliers'],best['inliers'])
+            self.assertGreater(row['corner_inliers'],0)
+            self.assertEqual(row['review_inliers'],row['inliers']-row['corner_inliers'])
+            self.assertIsNone(row['copy_of'])
+            self.assertFalse(row['priority'])
+            self.assertEqual(row['points'],[])
+
+        # A local detail moving into the middle of the other view is not a shared corner.
+        fixture('middle.png',125,(278,200))
+        other=json.loads(self.run_cli('rank','input.png','middle.png'))['results'][0]
+        self.assertEqual(other['corner_inliers'],0)
+        self.assertGreater(other['review_inliers'],best['inliers'])
+        self.assertEqual(other['inliers'],other['review_inliers'])
 
     @unittest.skipUnless(HAS_SIFT, 'optional OpenCV')
     def test_changed_scene_requires_review_even_when_geometry_agrees(self):

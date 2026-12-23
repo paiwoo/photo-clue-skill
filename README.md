@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [安装包与源码](https://github.com/paiwoo/photo-clue-skill/releases/latest) · [看单张线索图](examples/arch/clue.png) · [看 39.9 秒实景对照](examples/arch/demo.mp4) · [安装与更新](docs/install.md) · [参与维护](CONTRIBUTING.md)
 
-在电脑上打开 Codex，选好项目，把这句话发给它。
+在电脑上打开 Codex，选好项目，把这句话发给它。下面用的是仓库主分支。已经装过独立发行包的用户可以先[看看本地版本支持什么](docs/install.md#我装的版本能做什么)。
 
 > 请从 https://github.com/paiwoo/photo-clue-skill 把 skills/photo-clue 安装到当前项目，装完帮我检查能不能调用。
 

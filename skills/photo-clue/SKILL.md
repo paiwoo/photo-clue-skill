@@ -4,7 +4,7 @@ description: 从旅行旧照或公开地标照片提取线索，主动检索外�
 license: MIT
 metadata:
   author: Paiven
-  version: "0.8.1"
+  version: "0.8.2"
 ---
 
 # Photo Clue · 图片线索

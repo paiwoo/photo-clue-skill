@@ -121,6 +121,23 @@ class Matcher:
         cv = self.cv
         return cv.contourArea(cv.convexHull(points))/area if len(points) > 2 else 0.
 
+    def corner_cluster(self, x, y, a, b):
+        """Flag one dominant pair of corners. A publisher graphic can move between photos."""
+        if len(x)<4:
+            return None
+        np = self.np
+        def corners(points, shape):
+            u,v = ((points+.5)/shape[::-1]).T
+            valid = ((u<.25)|(u>=.75)) & ((v<.25)|(v>=.75))
+            return np.where(valid, (u>=.75).astype(int)+2*(v>=.75), -1)
+        first, second = corners(x,a.shape), corners(y,b.shape)
+        pairs = np.where((first>=0)&(second>=0),4*first+second,-1)
+        bins = np.bincount(pairs[pairs>=0],minlength=16)
+        i = bins.argmax()
+        if bins[i]>=4 and 2*bins[i]>=len(x):
+            return pairs==i
+        return None
+
     def residual(self, a, b, matrix, area_a, area_b):
         cv, np = self.cv, self.np
         # Resample the denser view onto the coarser grid. Ignore borders and flat sky.
@@ -158,7 +175,8 @@ class Matcher:
             for m, n in self.bf.knnMatch(da, db, k=2):
                 if m.distance < .75*n.distance and (m.trainIdx not in hits or m.distance < hits[m.trainIdx].distance):
                     hits[m.trainIdx] = m
-        info = dict(matches=len(hits), inliers=0, coverage=[0., 0.], priority=False, alignment=None, points=[])
+        info = dict(matches=len(hits), inliers=0, corner_inliers=0, review_inliers=0,
+                    coverage=[0., 0.], priority=False, alignment=None, points=[])
         if len(hits) < 4:
             return info
         x = pa[[m.queryIdx for m in hits.values()]]
@@ -168,11 +186,19 @@ class Matcher:
             return info
         keep = mask.ravel().astype(bool)
         count = int(keep.sum())
-        ca, cb = self.coverage(x[keep], a.size), self.coverage(y[keep], b.size)
-        info.update(inliers=count, coverage=[round(ca, 6), round(cb, 6)],
-                    priority=count >= 8 and min(ca, cb) >= .01)
+        px, py = x[keep], y[keep]
+        ca, cb = self.coverage(px, a.size), self.coverage(py, b.size)
+        # Use the original transform for pixel-level copy screening. Only review hints
+        # and order discount a dominant corner. No pixels are masked or changed.
+        cluster = self.corner_cluster(px,py,a,b)
+        spread = min(ca,cb)
+        if cluster is not None:
+            px, py = px[~cluster], py[~cluster]
+            spread = min(self.coverage(px,a.size),self.coverage(py,b.size))
+        info.update(inliers=count, corner_inliers=count-len(px), review_inliers=len(px),
+                    coverage=[round(ca, 6), round(cb, 6)], priority=len(px)>=8 and spread>=.01)
         if info['priority']:
-            info['points'] = spread_points(x[keep], y[keep], a, b)
+            info['points'] = spread_points(px, py, a, b)
         if count >= 16 and count >= .65*len(hits) and min(ca, cb) >= .015 and max(ca, cb) >= .15:
             info['alignment'] = self.residual(a, b, h, ca*a.size, cb*b.size)
         return info
@@ -241,7 +267,7 @@ def review_batch(paths, matcher, cross_check):
         else:
             sample = load_sample(index, path, matcher, digest)
             target, reason, mirrored = screen(samples, sample)
-        row = dict(**sample.identity(), matches=None, inliers=None, coverage=None,
+        row = dict(**sample.identity(), matches=None, inliers=None, corner_inliers=None, review_inliers=None, coverage=None,
                    priority=None, alignment=None, copy_alignment=None, points=[])
         if matcher and target != 0 and reason != 'same_file':
             # Check the input first: an earlier thumbnail may itself be a crop of it.
@@ -261,7 +287,7 @@ def review_batch(paths, matcher, cross_check):
         if digest not in seen:
             samples.append(sample)
             seen[digest] = sample
-    rows.sort(key=lambda row: (True, 0) if row['copy_of'] is not None else (False, -(row['inliers'] or 0)))
+    rows.sort(key=lambda row: (True, 0) if row['copy_of'] is not None else (False, -(row['review_inliers'] or 0)))
     notice = ('Inspect sources, capture groups and counterexamples. A match is not a location verdict.' if matcher
               else 'No OpenCV geometry. Check crops and sources manually. Order is for review only.')
     return dict(method='sift' if matcher else 'thumbnails', input=original.identity(), results=rows,
@@ -309,6 +335,7 @@ def short_report(data):
     return dict(method=data['method'], cross_check=data['cross_check'], total=len(rows),
                 copy_flags=Counter(r['copy_reason'] for r in rows if r['copy_of'] is not None),
                 review_first=[r['index'] for r in views[:5]], source_first=sources[:5],
+                corner_flags=sum(bool(r['corner_inliers']) for r in views) if data['method']=='sift' else None,
                 marked=sum(bool(r['points']) for r in views) if data['method']=='sift' else None,
                 notice=data['notice'])
 

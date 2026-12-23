@@ -24,7 +24,7 @@ def draw_sheet(paths, rows):
     board = Image.new('RGB', (1040, 56+370*len(rows)), INK)
     pen = ImageDraw.Draw(board)
     try:
-        face = choose_font(None, '实拍对照原图参考逐张核位置疑似同源镜像')
+        face = choose_font(None, '实拍对照原图参考逐张核位置疑似同源镜像角落集中复查主体')
     except ValueError:
         face = None
     label, note, number = font(22, face), font(19, face), font(15)
@@ -67,6 +67,8 @@ def draw_sheet(paths, rows):
             if row['mirrored']:
                 tag += '   /   镜像' if face else '   /   MIRROR'
             color = ACCENTS[1]
+        elif row.get('corner_inliers'):
+            tag, color = ('角落集中，复查主体' if face else 'CHECK CORNERS'), ACCENTS[1]
         elif row['points']:
             tag, color = ('核对标记处' if face else 'CHECK MARKED DETAILS'), ACCENTS[0]
         else:
