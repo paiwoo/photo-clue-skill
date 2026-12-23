@@ -202,6 +202,110 @@ class Evidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'same_view'):
             review(plan.parent,scenes,case)
 
+    def linked_bridge(self):
+        path=BASE/'examples/bridge/plan.json'
+        case=read_case(path)
+        scenes=read_plan(path)
+        full=['桥墩上方的小拱孔与大拱的相对位置','长楼尽头与右侧矮方塔的连接']
+        for i,text in enumerate(full):
+            case['research'][8+i]['feature']=text
+            scenes[4+i]['test']['research_row']=9+i
+        case['investigation']['same_view']=full
+        return path.parent,scenes,case
+
+    def test_long_observations_survive_short_subtitles_without_rewriting_research(self):
+        root,scenes,case=self.linked_bridge()
+        scenes[2]['test']['research_row']=7  # A contrast on another bridge.
+        orig=copy.deepcopy(case)
+        data=review(root,scenes,case)
+        self.assertEqual(case,orig)
+        self.assertEqual(data['investigation']['same_view']['features'],case['investigation']['same_view'])
+        self.assertEqual(data['investigation']['same_view']['scenes'],[5,6])
+        self.assertEqual(data['tests'][5]['feature'],'小拱孔')
+        self.assertEqual(data['tests'][5]['research_row'],9)
+        self.assertEqual(data['tests'][3]['research_row'],7)
+        self.assertEqual(data['research'],case['research'])
+
+    def test_a_short_cue_must_cite_its_own_observation_and_source(self):
+        root,scenes,case=self.linked_bridge()
+        for n in (0,True,'9',9.0,100,1,3,7,10,11):
+            scenes[4]['test']['research_row']=n
+            with self.subTest(n=n),self.assertRaisesRegex(ValueError,'research_row'):
+                review(root,scenes,case)
+        scenes[4]['test']['research_row']=9
+        scenes[4]['test']['feature']='白天'
+        with self.assertRaisesRegex(ValueError,'research_row'):
+            review(root,scenes,case)
+        scenes[4]['test']['feature']='小拱孔'
+        scenes[4]['title']='先看这里'
+        scenes[4]['caption']='桥墩上方'
+        with self.assertRaisesRegex(ValueError,'actual title or caption'):
+            review(root,scenes,case)
+
+    def test_a_record_link_cannot_reuse_one_observation_as_two_features(self):
+        root,scenes,case=self.linked_bridge()
+        del case['investigation']['same_view']
+        case['claims'][0]['from']=[5,6]
+        scenes[5]['test']=dict(research_row=9,feature='桥墩',finding='match')
+        scenes[5]['title']='看桥墩上方'
+        with self.assertRaisesRegex(ValueError,'second|distinct'):
+            review(root,scenes,case)
+
+    def test_a_record_link_cannot_borrow_a_different_candidates_matching_row(self):
+        root,scenes,case=self.linked_bridge()
+        row=dict(case['research'][8],candidate='阿尔比老桥')
+        case['research'].append(row)
+        case['investigation']['rounds'][-1]['through']=12
+        scenes[4]['test']['research_row']=12
+        with self.assertRaisesRegex(ValueError,'candidate'):
+            review(root,scenes,case)
+
+    def test_a_linked_reveal_cannot_call_two_details_by_a_single_visible_name(self):
+        root,scenes,case=self.linked_bridge()
+        for offset in (0,1):
+            scenes[4+offset]['test']['feature']='位置'
+            scenes[4+offset]['title']='核对位置'
+        case['research'][9]['feature']+='位置'
+        case['investigation']['same_view'][1]+='位置'
+        with self.assertRaisesRegex(ValueError,'distinct'):
+            review(root,scenes,case)
+
+    def test_short_cues_work_in_the_export_command_but_cannot_revive_old_counterevidence(self):
+        root,scenes,case=self.linked_bridge()
+        data=json.loads((root/'plan.json').read_text('utf8'))
+        data['case']=case
+        for name in [case['input'],*case['sources']]:
+            shutil.copyfile(root/name,self.root/name)
+        for n in (5,6):
+            data['scenes'][n-1]['test']=scenes[n-1]['test']
+        data['scenes'][2]['test']['research_row']=7
+        self.file.write_text(json.dumps(data),'utf8')
+        self.cli('check',self.file,'--evidence','--still','--report','audit.json')
+        audit=json.loads((self.root/'audit.json').read_text('utf8'))['evidence']
+        self.assertEqual(audit['research'],case['research'])
+        self.assertEqual(audit['tests']['6']['research_row'],10)
+        # A second copy of the finding is still active, but the cited one was resolved.
+        issue=case['research'][6]
+        case['research'].extend([dict(issue,ref='local:new-survey',finding='resolve',result='旧图的角度有遮挡'),
+                                 dict(issue)])
+        case['investigation']['rounds'][-1]['through']=13
+        self.file.write_text(json.dumps(data),'utf8')
+        self.assertIn('alternative',self.cli('cards',self.file,'--out','bad-pages',ok=False))
+        self.assertFalse((self.root/'bad-pages').exists())
+
+    def test_research_row_needs_a_record_and_cannot_substitute_a_new_frame(self):
+        self.scenes[2]['test']['research_row']=1
+        with self.assertRaisesRegex(ValueError,'investigation'):
+            self.check()
+        root,scenes,case=self.linked_bridge()
+        case['sources']['day.jpg']['frame_seconds']=0
+        with self.assertRaisesRegex(ValueError,'research_row'):
+            review(root,scenes,case)
+        del case['sources']['day.jpg']['frame_seconds']
+        scenes[4]['test']['feature']='孔'
+        with self.assertRaisesRegex(ValueError,'research_row'):
+            review(root,scenes,case)
+
     def test_review_reports_decisions_without_copying_unrelated_notes(self):
         path=BASE/'examples/bridge/plan.json'
         case=read_case(path)

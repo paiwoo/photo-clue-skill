@@ -34,18 +34,37 @@ def check_source(name,s):
     view_key(s)
 
 
-def check_landmark(record, name, ids, tests, catalog):
+def check_research_row(test, log, src, scene):
+    """Cite an existing observation without rewriting a long feature for subtitles."""
+    n = test['research_row']
+    issue = f'Scene {scene}: research_row must point to the checked observation, source and visible detail'
+    need(type(n) is int and 1<=n<=len(log), issue)
+    row = log[n-1]
+    finding, cue = test['finding'], test['feature']
+    allowed = {'contrast':('conflict','exclude'), 'same':('match',)}.get(finding,(finding,))
+    need(row.get('finding') in allowed and row.get('relation')==src['relation']
+         and view_key(row)==view_key(src) and nonempty(row.get('feature')), issue)
+    need(cue==row['feature'] or (sum(c.isalnum() for c in cue)>=2 and
+         (cue in row['feature'] or cue in row['result'])), issue)
+    return row
+
+
+def check_landmark(record, name, ids, tests, catalog, linked):
     places = record['candidates']
     # evaluate() has already checked the proposed answer against active conflicts and gaps.
     need(record.get('answer')==name, 'A landmark claim needs the same explicit answer in the investigation')
     candidate = places[name]
     joint = candidate.get('same_view')
-    shown = {}
+    shown, cues = {}, {}
     for index in ids:
         test = tests[index]
         src = catalog[test['reference']]
+        cited = linked.get(index)
 
         def corresponds(row):
+            if cited is not None:
+                # evaluate keeps the original rows. Only the cited row can satisfy this scene.
+                return row is cited
             # Old plans may have timestamps in the catalog only. A joint check needs both sides.
             exact = joint or 'view' in row or 'frame_seconds' in row
             return (row['relation']=='independent' and row['ref']==src['ref']
@@ -55,7 +74,10 @@ def check_landmark(record, name, ids, tests, catalog):
         if test['finding']=='match':
             need(any(corresponds(row) for row in candidate['support']),
                  'Use the same candidate, reference and tested feature in the record and on screen')
-            shown.setdefault(test['reference'],{}).setdefault(feature_key(test),index)
+            key = feature_key(cited or test)
+            cue = feature_key(test)
+            need(cues.setdefault(cue,key)==key, 'Give distinct observations distinct visible cues')
+            shown.setdefault(test['reference'],{}).setdefault(key,index)
         elif test['finding']=='contrast':
             need(any(corresponds(row) and origin(row) not in candidate['groups']
                      for other,place in places.items() if other!=name
@@ -128,7 +150,7 @@ def review(root, scenes, case):
             need(score>=4, f'{name}: probable copy, mirror or re-encode. Do not count it as an independent view')
             need(ref not in related and captures[name] not in related,
                  f'{name}: a related capture cannot count as an independent view')
-    tests = {}
+    tests, linked = {}, {}
     for i, s in enumerate(scenes,1):
         test = s.get('test')
         if 'other' not in s and 'test' not in s:
@@ -157,6 +179,10 @@ def review(root, scenes, case):
                  f'Scene {i}: show corresponding detail on both sides. Two alignment endpoints alone do not test a match')
         tests[i] = dict(finding=finding,feature=feature,reference=name,caption=s['caption'],
                         start_frame=sum(z['frames'] for z in scenes[:i-1]))
+        if 'research_row' in test:
+            need(record is not None, f'Scene {i}: research_row needs an investigation')
+            linked[i] = check_research_row(test,log,catalog[name],i)
+            tests[i]['research_row'] = test['research_row']
     need(tests,'No on-screen comparison. A gallery, source label or repeated crop alone cannot support a reveal')
     claims = case.get('claims')
     need(isinstance(claims,list) and claims, 'Link the final claims to the earlier comparison scenes')
@@ -179,14 +205,14 @@ def review(root, scenes, case):
         if scope=='landmark':
             need(not reported_conflict(case), 'Review main_mismatch before a landmark reveal')
             if record is not None:
-                proof = check_landmark(record,c['text'],ids,tests,catalog)
+                proof = check_landmark(record,c['text'],ids,tests,catalog,linked)
             need('match' in findings, 'A landmark claim needs a matched independent real-world view')
             first=min(j for j in ids if tests[j]['finding']=='match')
             before_reveal = max(proof['scenes']) if proof else first-1
             for previous in scenes[:before_reveal]:
                 need(c['text'] not in previous['title']+'\n'+previous['caption'],
                      'Put candidate names in reference labels. Save the reveal until after an on-screen comparison is complete')
-            details = {feature_key(x) for x in checks if x['finding']=='match'}
+            details = {feature_key(linked.get(i,tests[i])) for i in ids if tests[i]['finding']=='match'}
             contrast = any(captures[x['reference']]!=captures[y['reference']]
                            for x in checks if x['finding']=='contrast' for y in checks if y['finding']=='match')
             need(len(details)>=2 or contrast,

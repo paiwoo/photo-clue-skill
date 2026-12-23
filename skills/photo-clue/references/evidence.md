@@ -54,8 +54,16 @@ python C check PLAN --evidence --profile vertical --report inspection.json
 - sources 的键是参与画面的每个外部工作文件名。值含 ref、credit、use、relation。ref 用实际来源 URL 或 local:相册内的非敏感编号。credit 是署名，use 写清许可或仅限内审。relation 取 independent（不同拍摄）或 same_photo（同一次拍摄的版本），后者需要在据此引用说明时补 original_caption。视频帧填 frame_seconds。可写 sha256 锁定核对过的副本。首张图原本有公开出处时，另记 original_ref。
 - 对照镜头中 image 是 input，other 是实证图片。标明 label 和 other_label，给够时间看，至少 3 秒。test.feature 要在本镜标题或字幕里原样出现。test.finding 用 shared（共性）、contrast（差异）、unclear（受阻）、match（吻合）或 same（同源）。match 要两图分别描线，或至少三个对应点，或做等比例量宽。相近视角的局部细节用上下两格，原图版本比对可以使用 wipe。图库按出现顺序陈列，外观不提前泄露选项。
 - claims 每项含 scope、text 和 from。from 从 1 开始，指向已经呈现的对照镜头。landmark 至少有一次独立实拍 match，再有第二处 match 或能区分候选的 contrast。shared、unclear、same 不补足这一要求。caption 只确认与同源原片一致的图注原文，原句上屏。open 保留未决问题，要显示具体冲突或疑点。有 open 结论时必须提供 case.limit，说明仍未解决的具体问题，并原样出现在结尾。已确认的地标或图注一般省略这个字段。若确有影响结论的限制才提供并原样展示。收尾直接回答用户提出的问题，不追加无关的未知项。
-- 带 investigation 时，必须由 Agent 在核实后明确写入 investigation.answer。landmark 的 text 与该候选名一致，match 对应该候选的独立实拍，contrast 对应另一候选仍成立的独立反证。research 中的 ref、feature 与画面所用出处和 test.feature 分别一致。不同地点可对照同一特征。两张同组照片不能一张支持主选、另一张充当独立反例。对照的特征名取画面中的稳定短语，换字幕也不要将同一特征重复计数。
+- 带 investigation 时，必须由 Agent 在核实后明确写入 investigation.answer。landmark 的 text 与该候选名一致，match 对应该候选的独立实拍，contrast 对应另一候选仍成立的独立反证。画面所用出处须与 research 中的 ref 一致。没有 research_row 时，test.feature 沿用查证记录里的完整特征名。需要缩短字幕时按下节引用原记录。不同地点可对照同一特征。两张同组照片不能一张支持主选、另一张充当独立反例。同一特征换了字幕也只算一次。
 - 示范片的第 4 镜遇到不吻合的视频帧，第 5、6 镜分别查了拱脚和拱顶。这个结构不限定别的题材必须有几个检索词、多少候选或多少镜。
+
+### 查证原话很长时怎样做字幕
+
+保留原来的 research、轮次和 same_view。有了简短的特征名，直接沿用。若原来记录的是一句观察，给对照镜头的 test 加上 research_row，指向 case.research 里那一条，从 1 开始，受阻的条目也占编号。test.feature 从那条记录的 feature 或 result 里摘一个有区分力的原词，原样写进标题或字幕。短词至少含两个文字或数字字符。无需把整句话挤到手机屏幕上。
+
+例如第 9 条写「桥墩上方的小拱孔与大拱的相对位置」，本镜标题为「小拱孔出现了」，可用 `"test": {"finding":"match", "feature":"小拱孔", "research_row":9}`。编号只属于当前工程。若素材来自同页的其他照片或视频的另一个时刻，重新核对具体图号、时间码和出处。同一条发现拆成多镜也只算一处证据。两处不同的发现要让观众看到不同的短词。逐一检查短词、标记位置和图像支持的是同一件事。
+
+带编号的镜头要求有 investigation。检查记录第几条、来源、图号或帧、同源关系和比对结果。差异镜头要指向仍然成立的 conflict 或 exclude，不能拿已解决的反证作对照。视频和图文检查报告的 evidence.tests 保留 research_row，可据此回看 evidence.research 的原文。没有编号的旧计划仍按完整特征名检查。
 
 ### 两类可复用的校准
 
