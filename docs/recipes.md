@@ -46,6 +46,16 @@ python -B -S skills/photo-clue/scripts/photo_clue.py checkpoint --record example
 
 新建图文或视频工程时，由 Agent 核对输入照片摘要、最终地名、每个可见特征与对应的实拍出处。只有明确填写了与结论一致的 investigation.answer，才可用带记录的工程揭晓地标。暂停或未决仍可制作展示具体疑点的分析。导出带 --report 时可查看 evidence.investigation 中的候选状态，报告和原始查阅资料应保持私有。
 
+### 检查两处细节是否同时出现
+
+上例的调查记录把「小拱孔」和「长楼尽头」放在 same_view 里。找到答案对应的候选，展开 same_view.best，打开其中的原始文件页。先看桥墩上的小拱孔，再看长楼右端的矮方塔，验证同一张日景图能不能同时解释原图这两处。如果达不到，missing 会列出这张实拍里还没核实的细节。
+
+~~~sh
+python skills/photo-clue/scripts/photo_clue.py check examples/bridge/plan.json --evidence --report bridge-review.json
+~~~
+
+在报告的 evidence.investigation.same_view 中沿 scenes 找到第 5、6 镜，两镜都对应 day.jpg。手工复查时也要看这两处在原图和对照里的位置是否一致。脚本只核对记录、文件与引用，不解读照片。一般问答由 Agent 选择是否需要这一步。
+
 ## 把实拍并排看
 
 在对话里说「把刚才找到的几张实拍并排看一下，标出值得比的地方」即可。要复跑本地命令，可直接使用仓库已有的老桥练习图。需要 0.7.0 或更新的源码。先用 version 检查手里的独立发行包。

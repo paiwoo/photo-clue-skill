@@ -37,6 +37,8 @@ A location question triggers research by default. The agent converts visible det
 
 The agent pauses after two consecutive rounds without a meaningful change, or after five minutes of active research without a supported candidate. It reports the narrowest defensible area, the evidence for and against each remaining candidate, weaker leads, and what might resolve the question. You can continue without hints, share a broad clue, or stop. When a clock is unavailable, only the round rule applies. The agent checks between lookups. No background timer runs.
 
+What if two pictures each match half the scene? When the layout is what distinguishes two places, the agent looks for one independent photo or video frame that shows the features together. In [scenes 5 and 6](examples/bridge/README.md), follow the same daylight photograph from the small arch in the pier to the tower at the end of the long building. The export check verifies that the cited scenes use that same reference.
+
 Say “Keep looking” to resume in the same conversation. The agent carries over the sources, competing explanations and open questions. A crop or repost is still the original photo. A failed request uses time but leaves the completed-round count unchanged. New hints stay separate from the first guess. [Replay the bridge record](docs/recipes.md#复核一份查证记录).
 
 Ask “Show me the original next to the photos you found.” The [private review sheet](docs/recipes.md#把实拍并排看) keeps each view intact. Matching numbers point to details worth checking. A possible crop or mirror is flagged for source review. Low matches and counterexamples stay in the list. This feature is in the repository from 0.7.0. Check the version if using a release archive.

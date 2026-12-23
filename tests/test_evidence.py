@@ -145,9 +145,62 @@ class Evidence(unittest.TestCase):
     def test_distinct_bridges_can_disagree_on_the_same_detail(self):
         example=BASE/'examples/bridge/plan.json'
         case=read_case(example)
+        case['investigation'].pop('same_view',None)  # Legacy plans can use a genuine contrast.
         case['claims'][0]['from']=[3,5]
         result=review(example.parent,read_plan(example),case)
         self.assertEqual(result['claims'][0]['text'],'贝济耶老桥')
+
+    def test_a_verified_layout_must_be_cited_together_before_the_answer(self):
+        plan=BASE/'examples/bridge/plan.json'
+        case=read_case(plan)
+        case['investigation']['same_view']=['小拱孔','长楼尽头']
+        scenes=read_plan(plan)
+        case['claims'][0]['from']=[3,5]
+        with self.assertRaisesRegex(ValueError,'same_view'):
+            review(plan.parent,scenes,case)
+        case['claims'][0]['from']=[5,6]
+        proof=review(plan.parent,scenes,case)['investigation']['same_view']
+        self.assertEqual(proof,dict(reference='day.jpg',scenes=[5,6],features=['小拱孔','长楼尽头']))
+
+    def test_a_film_must_show_the_actual_frame_checked_in_research(self):
+        plan=BASE/'examples/bridge/plan.json'
+        case=read_case(plan)
+        case['investigation']['same_view']=['小拱孔','长楼尽头']
+        source=case['sources']['day.jpg']
+        for row in case['research']:
+            if row['ref']==source['ref']:
+                row.update(view='clip-2',frame_seconds=4.007)
+        scenes=read_plan(plan)
+        for clip,sec in [('clip-2',4.041),('clip-1',4.007)]:
+            source.update(view=clip,frame_seconds=sec)
+            with self.assertRaisesRegex(ValueError,'reference'):
+                review(plan.parent,scenes,case)
+        source.update(view='clip-2',frame_seconds=4.007)
+        self.assertEqual(review(plan.parent,scenes,case)['investigation']['same_view']['scenes'],[5,6])
+
+    def test_the_answer_waits_for_the_whole_layout_and_the_reviewed_photo(self):
+        plan=BASE/'examples/bridge/plan.json'
+        case=read_case(plan)
+        scenes=read_plan(plan)
+        scenes[4]['title']+='，这是贝济耶老桥'
+        with self.assertRaisesRegex(ValueError,'reveal'):
+            review(plan.parent,scenes,case)
+        scenes=read_plan(plan)
+        del case['sources']['day.jpg']['sha256']
+        with self.assertRaisesRegex(ValueError,'sha256'):
+            review(plan.parent,scenes,case)
+
+    def test_two_files_under_one_link_cannot_substitute_for_a_single_photo(self):
+        plan=BASE/'examples/bridge/plan.json'
+        case=read_case(plan)
+        case['investigation']['same_view']=['小拱孔','长楼尽头']
+        scenes=read_plan(plan)
+        scenes[5]['other']='wide.jpg'
+        case['claims'][0]['from']=[5,6]
+        case['sources']['wide.jpg']['ref']=case['sources']['day.jpg']['ref']
+        case['sources']['wide.jpg']['view']=case['sources']['day.jpg']['view']
+        with self.assertRaisesRegex(ValueError,'same_view'):
+            review(plan.parent,scenes,case)
 
     def test_review_reports_decisions_without_copying_unrelated_notes(self):
         path=BASE/'examples/bridge/plan.json'

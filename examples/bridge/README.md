@@ -14,6 +14,8 @@ python -B -S skills/photo-clue/scripts/photo_clue.py checkpoint --record example
 
 本示例按原有资料整理为三个问题。先看桥墩和远处建筑能否同时核上，再看另两座老桥的差异，最后记录选来讲解的许可实拍和原图图注。白天的同一张实拍核对两个不同位置，仍只属于一组来源。没有可靠耗时就省略时间。详情见[查证记录](../../skills/photo-clue/references/investigation.md)。
 
+查看回答对应的 same_view 记录，图号 162089641 对应仓库里的 day.jpg。第 5 镜看小拱孔，第 6 镜看长楼尽头的矮方塔，观众可以在一张日景实拍里核对两处。把这两个镜头拆成来自不同地方的局部近景，就没法复核它们的位置关系。
+
 ## 复跑文中的短片
 
 在完整仓库根目录打开 Codex。可以说「请用 examples/bridge 里的工程，给我导出标注图和 9:16 视频，保留原件」。也可以直接使用下面的命令，换一个尚不存在的输出名。需要 Python 3.9+、Pillow 9.2+、中文字体、FFmpeg 和 ffprobe，详见[安装](../../docs/install.md)。

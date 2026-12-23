@@ -7,7 +7,7 @@ from PIL import Image, ImageOps
 
 from plan import local, source, need, FPS
 from ranking import distance, small, repeat_score, triage
-from investigation import case_from, check_ref, evaluate, feature_key, origin, reported_conflict
+from investigation import case_from, check_ref, evaluate, feature_key, normalized, origin, reported_conflict, view_key
 
 
 def nonempty(value):
@@ -31,31 +31,43 @@ def check_source(name,s):
     for key in ['ref','credit','use']:
         need(nonempty(s.get(key)),f'{name}: add {key} to the source log')
     check_ref(s['ref'])
-    if 'frame_seconds' in s:
-        sec = s['frame_seconds']
-        need(type(sec) in (float,int) and math.isfinite(sec) and sec>=0, 'Invalid frame timestamp')
+    view_key(s)
 
 
-def check_landmark(record, name, checks, catalog):
+def check_landmark(record, name, ids, tests, catalog):
     places = record['candidates']
     # evaluate() has already checked the proposed answer against active conflicts and gaps.
     need(record.get('answer')==name, 'A landmark claim needs the same explicit answer in the investigation')
     candidate = places[name]
-    for test in checks:
+    joint = candidate.get('same_view')
+    shown = {}
+    for index in ids:
+        test = tests[index]
         src = catalog[test['reference']]
 
         def corresponds(row):
+            # Old plans may have timestamps in the catalog only. A joint check needs both sides.
+            exact = joint or 'view' in row or 'frame_seconds' in row
             return (row['relation']=='independent' and row['ref']==src['ref']
+                    and (not exact or view_key(row)==view_key(src))
                     and feature_key(row)==feature_key(test))
 
         if test['finding']=='match':
             need(any(corresponds(row) for row in candidate['support']),
                  'Use the same candidate, reference and tested feature in the record and on screen')
+            shown.setdefault(test['reference'],{}).setdefault(feature_key(test),index)
         elif test['finding']=='contrast':
             need(any(corresponds(row) and origin(row) not in candidate['groups']
                      for other,place in places.items() if other!=name
                      for row in place['excluded_by']+place['conflicts']),
                  'Show a checked difference for a real alternative using a separate capture')
+    if joint:
+        keys = [normalized(n) for n in joint['matched']]
+        for filename, frames in shown.items():
+            if all(key in frames for key in keys):
+                need('sha256' in catalog[filename], 'Include the reviewed same_view file sha256 before export')
+                return dict(reference=filename,scenes=[frames[key] for key in keys],features=joint['matched'])
+        raise ValueError('Cite all same_view details on one reference image or frame before the reveal')
 
 
 def review(root, scenes, case):
@@ -154,6 +166,7 @@ def review(root, scenes, case):
     limit = case.get('limit')
     if unresolved or 'limit' in case:
         need(nonempty(limit) and limit in close,'Show the relevant limit in the final scene')
+    proof = None
     for c in claims:
         need(isinstance(c,dict) and nonempty(c.get('text')) and c['text'] in close,
              'The final scene must display each claim')
@@ -166,12 +179,13 @@ def review(root, scenes, case):
         if scope=='landmark':
             need(not reported_conflict(case), 'Review main_mismatch before a landmark reveal')
             if record is not None:
-                check_landmark(record,c['text'],checks,catalog)
+                proof = check_landmark(record,c['text'],ids,tests,catalog)
             need('match' in findings, 'A landmark claim needs a matched independent real-world view')
             first=min(j for j in ids if tests[j]['finding']=='match')
-            for previous in scenes[:first-1]:
+            before_reveal = max(proof['scenes']) if proof else first-1
+            for previous in scenes[:before_reveal]:
                 need(c['text'] not in previous['title']+'\n'+previous['caption'],
-                     'Put candidate names in reference labels. Save the answer until after an on-screen match')
+                     'Put candidate names in reference labels. Save the reveal until after an on-screen comparison is complete')
             details = {feature_key(x) for x in checks if x['finding']=='match'}
             contrast = any(captures[x['reference']]!=captures[y['reference']]
                            for x in checks if x['finding']=='contrast' for y in checks if y['finding']=='match')
@@ -208,6 +222,8 @@ def review(root, scenes, case):
         report['investigation'] = dict(answer=record.get('answer'), segment=record['segment'],
                                        statuses={k:p['status'] for k,p in record['candidates'].items()},
                                        blocked=len(record['blocked']), external_conflict=record['external_conflict'])
+        if proof:
+            report['investigation']['same_view'] = proof
     return report
 
 

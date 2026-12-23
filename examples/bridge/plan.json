@@ -8,6 +8,7 @@
     "investigation": {
       "input_sha256": "3ff47e27f3b724b86a7e0d1cfcb222e134bfe0e87254ac85e3b0adcec938db2f",
       "scope": "河上多孔石拱桥，桥后有高塔和长楼",
+      "same_view": ["小拱孔", "长楼尽头"],
       "candidates": {
         "贝济耶老桥": "",
         "卡尔卡松老桥": "",
@@ -38,6 +39,7 @@
         "sha256": "f3b8c51888b9eecf0a5a85f4550d10f77985b0e53e51215867449c9341575161"
       },
       "day.jpg": {
+        "view": "162089641",
         "relation": "independent",
         "ref": "https://commons.wikimedia.org/wiki/File:B%C3%A9ziers_Le_Palais_Cath%C3%A9drale_Saint_Nazaire_Sur_Le_Vieux_Pont_(162089641).jpeg",
         "credit": "Mick D Kirkov",
@@ -72,6 +74,7 @@
         "relation": "independent",
         "finding": "match",
         "ref": "https://www.culture.gouv.fr/regions/drac-occitanie/actualites/actualite-a-la-une/Beziers-labellisee-Ville-d-art-et-d-histoire",
+        "view": "桥墩上方小拱孔与后方长楼的合景",
         "result": "桥墩上方可见小拱孔，后方有方塔与连续长楼。"
       },
       {
@@ -132,6 +135,7 @@
         "feature": "小拱孔",
         "relation": "independent",
         "finding": "match",
+        "view": "162089641",
         "result": "独立日景。桥墩上有小拱孔。"
       },
       {
@@ -142,6 +146,7 @@
         "feature": "长楼尽头",
         "relation": "independent",
         "finding": "match",
+        "view": "162089641",
         "result": "左为两座高塔，下有一列拱形凹进，长楼接到最右侧矮方塔。"
       },
       {

@@ -1,5 +1,6 @@
 """Replay factual observations supplied by the agent. Does not read images or use a network."""
 import json
+import math
 from pathlib import Path
 import sys
 from urllib.parse import urlsplit
@@ -64,8 +65,69 @@ def text(value):
     return isinstance(value,str) and bool(value.strip())
 
 
+def normalized(value):
+    return ' '.join(value.split()).casefold()
+
+
 def feature_key(row):
-    return ' '.join(row['feature'].split()).casefold()
+    return normalized(row['feature'])
+
+
+def view_key(row):
+    """One photo or frame, independent of the coarser capture group."""
+    if 'view' in row:
+        require(text(row['view']) and row['view']==row['view'].strip(), 'Give view a stable image or clip identifier')
+    if 'frame_seconds' in row:
+        sec = row['frame_seconds']
+        require((type(sec) is int or (type(sec) is float and math.isfinite(sec))) and sec>=0,
+                'Use a non-negative frame_seconds timestamp')
+    return row['ref'],row.get('view'),row.get('frame_seconds')
+
+
+def required_features(info):
+    if 'same_view' not in info:
+        return {}
+    names = info['same_view']
+    require(isinstance(names,list) and len(names)>=2 and all(text(n) for n in names),
+            'List at least two features in same_view')
+    features = {normalized(n):n for n in names}
+    require(len(features)==len(names), 'Use distinct features in same_view')
+    return features
+
+
+class JointView:
+    """Track the most complete single view per candidate, in observation order."""
+    def __init__(self, required):
+        self.required = required
+        self.views = {}
+        self.best = None
+        self.matched = set()
+
+    @property
+    def verified(self):
+        return len(self.matched)==len(self.required)
+
+    def add(self, row, key):
+        if key not in self.required:
+            return False
+        link = urlsplit(row['ref'])
+        single = link.scheme=='local' or link.path.lower().endswith(('.jpg','.jpeg','.png','.webp','.avif','.tif','.tiff'))
+        require(single or 'view' in row or 'frame_seconds' in row,
+                'For same_view on a web page identify the photo with view or the frame with frame_seconds')
+        if self.verified:
+            return False
+        view = view_key(row)
+        matches = self.views.setdefault(view,set())
+        matches.add(key)
+        if len(matches)>len(self.matched):
+            self.best = {k:row[k] for k in ('ref','view','frame_seconds') if k in row}
+            self.matched = matches
+        return self.verified
+
+    def summary(self):
+        return dict(verified=self.verified, best=self.best,
+                    matched=[n for k,n in self.required.items() if k in self.matched],
+                    missing=[n for k,n in self.required.items() if k not in self.matched])
 
 
 def origin(row):
@@ -87,6 +149,7 @@ def check_origins(case, log):
         if row.get('finding')=='blocked' and 'ref' not in row:
             continue
         check_ref(row.get('ref'))
+        view_key(row)
         relation = row.get('relation')
         if relation not in ('same_photo','same_series','independent') or row.get('finding')=='blocked':
             continue
@@ -98,11 +161,12 @@ def check_origins(case, log):
                 'The input and its related captures cannot become independent by changing links')
 
 
-def observe(row, places, seen):
+def observe(row, places, seen, views):
     require(text(row.get('candidate')) and row['candidate'] in places, 'Unknown candidate')
     require(row.get('relation') in ('independent','same_photo','same_series','context'),
             'Describe the source relationship to the input')
     place = places[row['candidate']]
+    joint = views.get(row['candidate'])
     finding = row.get('finding')
     require(finding in ('match','shared','unclear','conflict','exclude','resolve'), 'Unknown finding')
     require(text(row.get('feature')), 'Identify the tested feature')
@@ -110,7 +174,8 @@ def observe(row, places, seen):
     group = origin(row)
     event = (row['candidate'],finding,key)
     if finding=='match' and row['relation']=='independent':
-        fresh = True
+        # Different photos can explain the search direction without proving the layout.
+        fresh = joint.add(row,key) if joint else True
         if group not in place['groups']:
             place['groups'].append(group)
         place['support'].append(row)
@@ -137,7 +202,8 @@ def observe(row, places, seen):
     elif place['conflicts']:
         place['status'] = 'disputed'
     else:
-        place['status'] = 'supported' if place['support'] else 'lead'
+        supported = joint.verified if joint else bool(place['support'])
+        place['status'] = 'supported' if supported else 'lead'
     if not fresh or event in seen:
         return False
     seen.add(event)
@@ -147,6 +213,8 @@ def observe(row, places, seen):
 def check_answer(places, name):
     require(text(name) and name in places, 'Link the exact landmark name to a recorded candidate')
     place = places[name]
+    if 'same_view' in place and place['status']=='lead':
+        require(place['same_view']['verified'], 'Verify all same_view features on one independent photo or frame')
     require(place['status']=='supported',
             f"Candidate is {place['status']}. Check competing evidence before a landmark reveal")
     require(not place['missing'].strip(), 'Address the remaining question before closing this candidate')
@@ -170,6 +238,8 @@ def evaluate(case):
     places = {k:dict(status='lead', missing=v, support=[], leads=[], groups=[], conflicts=[],
                      resolutions=[], excluded_by=[])
               for k,v in gaps.items()}
+    required = required_features(info)
+    views = {name:JointView(required) for name in places} if required else {}
     log, rounds = case.get('research'), info.get('rounds')
     require(isinstance(log,list) and isinstance(rounds,list) and rounds, 'Supply research and rounds')
     check_origins(case,log)
@@ -226,7 +296,7 @@ def evaluate(case):
             elif 'candidate' not in row and row.get('finding') in ('unclear','shared'):
                 unassigned.append(row)
             else:
-                if observe(row,places,seen_checks):
+                if observe(row,places,seen_checks,views):
                     gain = True
                 name = row['candidate']
                 examined[name] = places[name]['status']
@@ -242,6 +312,8 @@ def evaluate(case):
             result['reasons'].append('sources_blocked' if stop=='blocked' else 'routes_exhausted')
             result['action'] = 'pause'
     require(start==len(log), 'Unassigned research entries')
+    for name, joint in views.items():
+        places[name]['same_view'] = joint.summary()
     if 'answer' in info:
         require(not external_conflict, 'Review main_mismatch against the original sources before answering')
         check_answer(places,info['answer'])

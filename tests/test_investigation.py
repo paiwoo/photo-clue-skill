@@ -181,6 +181,102 @@ class Investigation(unittest.TestCase):
         self.case['research'][-1]['candidate']='甲湖'
         self.assertIn('disputed',self.check(ok=False))
 
+    def joint(self, *rows):
+        self.state.update(same_view=['岛与两岸的位置','山脊缺口'])
+        self.state['candidates']['甲湖']=''
+        self.state['rounds'][0]['through']=len(rows)
+        self.case['research']=list(rows)
+
+    def test_two_partial_views_and_a_rejected_alternative_cannot_prove_the_layout(self):
+        self.joint(observation('local:left',group='trip'),
+                   observation('local:right',group='trip',feature='山脊缺口'),
+                   observation('local:other','exclude',candidate='乙湖'))
+        s=self.check()
+        self.assertEqual(s['reasons'],['five_minutes_without_candidate'])
+        lake=s['candidates']['甲湖']
+        self.assertEqual((lake['status'],len(lake['support'])),('lead',2))
+        self.assertEqual(lake['same_view'],dict(verified=False,best={'ref':'local:left'},
+                                              matched=['岛与两岸的位置'],missing=['山脊缺口']))
+        self.state['answer']='甲湖'
+        self.assertIn('same_view',self.check(ok=False))
+
+    def test_separate_frames_photos_and_places_do_not_combine(self):
+        for a,b in [({'frame_seconds':1.5},{'frame_seconds':1.6}), ({'view':'A'},{'view':'B'}),
+                    ({'view':'A','frame_seconds':4},{'view':'B','frame_seconds':4}),
+                    ({},{'candidate':'乙湖'}), ({},{'ref':'local:view#another'}),
+                    ({},{'finding':'shared'}), ({},{'finding':'unclear'})]:
+            with self.subTest(a=a,b=b):
+                self.joint(observation(**a),observation(feature='山脊缺口',**b))
+                self.assertFalse(self.check()['candidate'])
+        for relation in ['same_series','same_photo','context']:
+            self.joint(observation(),observation('local:other',relation=relation),
+                       observation('local:other',feature='山脊缺口',relation=relation))
+            self.assertFalse(self.check()['candidate'])
+
+    def test_only_first_joint_observation_is_a_gain_even_after_partial_views(self):
+        pair=[observation('local:film',view='north',frame_seconds=27),
+              observation('local:film',view='north',frame_seconds=27.0,feature=' 山脊缺口 ')]
+        self.joint(observation(),observation('local:b',feature='山脊缺口'),*pair,*pair)
+        self.state['rounds']=[dict(question='两处是否同时可见',through=i) for i in (2,4,6)]
+        s=self.check()
+        self.assertEqual(s['rounds'],['flat','gain','flat'])
+        self.assertEqual(s['candidates']['甲湖']['same_view'],dict(verified=True,
+            best=dict(ref='local:film',view='north',frame_seconds=27),matched=self.state['same_view'],missing=[]))
+        self.state['answer']='甲湖'
+        self.assertEqual(self.check()['answer'],'甲湖')
+
+    def test_partial_views_preserve_pause_history_and_the_best_remaining_question(self):
+        self.joint(observation(),observation('local:b',feature='山脊缺口'),
+                   observation('local:b'),observation('local:b',feature='双岬角'))
+        self.state['same_view'].append('双岬角')
+        self.state['rounds']=[dict(question='长岛',through=1),dict(question='山脊',through=2),
+                              dict(resume=True,hint='看远景'),dict(question='缺口下方',through=3,elapsed=20)]
+        tail=self.case['research'].pop()
+        s=self.check()
+        self.assertEqual(s['pauses'][0]['statuses'],{'甲湖':'lead'})
+        self.assertEqual(s['pauses'][0]['reasons'],['two_stalled_rounds'])
+        self.assertEqual(s['candidates']['甲湖']['same_view']['missing'],['双岬角'])
+        self.case['research'].append(tail)
+        self.state['rounds'].append(dict(question='核对两个岬角',through=4,elapsed=45))
+        s=self.check()
+        self.assertTrue(s['candidate'])
+        self.assertEqual(s['pauses'][0]['statuses'],{'甲湖':'lead'})
+
+    def test_same_view_is_not_a_substitute_for_resolving_conflicts_or_a_tie(self):
+        self.joint(observation(),observation(feature='山脊缺口'),observation('local:c','conflict'))
+        self.state['answer']='甲湖'
+        self.assertIn('disputed',self.check(ok=False))
+        self.joint(observation(),observation(feature='山脊缺口'),observation('local:d',candidate='乙湖'),
+                   observation('local:d',candidate='乙湖',feature='山脊缺口'))
+        self.assertIn('another supported candidate',self.check(ok=False))
+
+    def test_a_web_page_can_hold_many_pictures(self):
+        page='https://example.org/album'
+        self.joint(observation(page),observation(page,feature='山脊缺口'))
+        self.assertIn('view',self.check(ok=False))
+        for row in self.case['research']:
+            row['view']='north-photo-03'
+        self.assertTrue(self.check()['candidate'])
+        for row in self.case['research']:
+            del row['view']
+            row['frame_seconds']=0
+        self.assertTrue(self.check()['candidate'])
+        for link in ('https://example.org/section/facade.JPEG?width=1080',
+                     'https://commons.wikimedia.org/wiki/File:Panorama.png'):
+            self.joint(observation(link),observation(link,feature='山脊缺口'))
+            self.assertTrue(self.check()['candidate'])
+        self.joint(observation(page+'?title=road.jpg'),observation(page+'?title=road.jpg',feature='山脊缺口'))
+        self.assertIn('view',self.check(ok=False))
+
+    def test_reject_malformed_layout_and_ambiguous_image_ids(self):
+        for invalid in [None,[],['a'],['A  B',' a b '],['a', ' '],['a',2],'ab',{}]:
+            self.state['same_view']=invalid
+            self.assertIn('same_view',self.check(ok=False))
+        for key,value in [('frame_seconds',-1),('frame_seconds',True),('frame_seconds',float('nan')),
+                          ('frame_seconds','0'),('view',''),('view',None),('view',42)]:
+            self.joint(observation(**{key:value}))
+            self.assertIn(key,self.check(ok=False))
+
     def test_the_saved_bridge_record_closes_on_reproducible_evidence_without_opening_images(self):
         s=self.check(path=BASE/'examples/bridge/plan.json')
         self.assertEqual((s['action'],s['answer']),('answered','贝济耶老桥'))
