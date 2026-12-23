@@ -92,10 +92,13 @@ def main(argv=None):
     diffs.add_argument('references',nargs='+',type=Path)
     queue = commands.add_parser('rank',help='order local reference photos for review and flag possible copies')
     queue.add_argument('original',type=Path)
-    queue.add_argument('references',type=Path,nargs='+')
+    queue.add_argument('references',type=Path,nargs='*')
+    queue.add_argument('--list',dest='reference_list',metavar='FILE',
+                       help='read relative reference paths from a UTF-8 list or - for stdin')
     queue.add_argument('--basic',action='store_true',help='screen thumbnails without OpenCV')
     queue.add_argument('--cross-check',action='store_true',help='also compare references with one another (up to 16)')
     queue.add_argument('--report',type=Path,help='also write the results to a new .json')
+    queue.add_argument('--brief',action='store_true',help='print only counts and the first five review IDs with --report')
     queue.add_argument('--sheet',type=Path,help='create a private side-by-side PNG for up to 16 references')
     from updates import register, run
     register(commands)

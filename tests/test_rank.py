@@ -31,9 +31,9 @@ class Rank(unittest.TestCase):
         self.photo = BRIDGE/'photo.png'
         self.other = BRIDGE/'near.jpg'
 
-    def run_cli(self, *args, ok=True, env=None, flags=()):
+    def run_cli(self, *args, ok=True, env=None, flags=(), stdin=None):
         p = subprocess.run([sys.executable, '-B', *flags, CLI, *args], cwd=self.root,
-                           capture_output=True, encoding='utf8', env=env)
+                           capture_output=True, encoding='utf8', env=env, input=stdin)
         self.assertNotIn('Traceback', p.stderr)
         self.assertEqual(p.returncode == 0, ok, p.stderr+p.stdout)
         return p.stdout if ok else p.stderr
@@ -234,3 +234,73 @@ class Rank(unittest.TestCase):
         for flags in (['--cross-check'], ['--sheet', 'sheet.png']):
             self.assertIn('shortlist', self.run_cli('rank', self.photo, *refs, *flags, ok=False))
             self.assertFalse((self.root/'sheet.png').exists())
+
+    def test_local_list_matches_direct_arguments_even_outside_its_directory(self):
+        folder = self.root/'local sources'
+        folder.mkdir()
+        for path, name in [(self.other, 'ref 01.jpg'), (self.photo, '镜像检查.png')]:
+            shutil.copyfile(path, folder/name)
+        names = 'ref 01.jpg\r\n镜像检查.png\r\nref 01.jpg\r\n'
+        (folder/'refs.txt').write_bytes(names.encode('utf-8-sig'))
+        direct = self.run_cli('rank', self.photo, *[folder/n for n in names.splitlines()], '--basic')
+        listed = self.run_cli('rank', self.photo, '--list', folder/'refs.txt', '--basic')
+        streamed = self.run_cli('rank', self.photo, '--list', '-', '--basic',
+                                stdin=''.join('local sources/'+n+'\n' for n in names.splitlines()))
+        self.assertEqual(json.loads(direct), json.loads(listed))
+        self.assertEqual(json.loads(listed), json.loads(streamed))
+        self.assertEqual([r['copy_of'] for r in json.loads(listed)['results']], [None, 0, 1])
+
+    def test_list_rejects_unrequested_paths_or_ambiguous_sources_before_writing(self):
+        folder = self.root/'local'
+        folder.mkdir()
+        shutil.copyfile(self.other, self.root/'outside.jpg')
+        shutil.copyfile(self.other, folder/'ok.jpg')
+        for line in ['../outside.jpg', 'https://example.org/photo.jpg', '/absolute.png',
+                     str(self.photo), r'C:\fake.jpg', r'..\outside.jpg', 'missing.jpg']:
+            (folder/'refs.txt').write_text('ok.jpg\n'+line, 'utf8')
+            err = self.run_cli('rank', self.photo, '--list', folder/'refs.txt', '--report', 'bad.json', ok=False)
+            self.assertIn('line 2', err)
+            self.assertFalse((self.root/'bad.json').exists())
+        self.assertIn('one or more', self.run_cli('rank', self.photo, '--list', '-', stdin='\n  ', ok=False))
+        self.assertIn('one or more', self.run_cli('rank', self.photo, ok=False))
+        self.assertIn('either', self.run_cli('rank', self.photo, self.other, '--list', '-', stdin='', ok=False))
+
+    def test_list_handles_paths_longer_than_a_windows_command_line(self):
+        label = '一段比较长的名称 '*5 + 'a.jpg'
+        Image.new('RGB', (18, 20), '#ddeeff').save(self.root/label)
+        lines = (label+'\n')*800
+        self.assertGreater(len(lines), 32767)
+        data = json.loads(self.run_cli('rank', self.photo, '--basic', '--list', '-', stdin=lines))
+        self.assertEqual(len(data['results']), 800)
+        self.assertEqual(data['results'][-1]['copy_of'], 1)
+
+    def test_short_summary_leaves_a_complete_reusable_report(self):
+        for name in ('one','two'):
+            shutil.copyfile(self.other, self.root/(name+'.jpg'))
+        raw = 'one.jpg\ntwo.jpg\n'*12
+        info = json.loads(self.run_cli('rank', self.photo, '--basic', '--list', '-', '--brief',
+                                      '--report', 'all.json', stdin=raw))
+        data = json.loads((self.root/'all.json').read_text('utf8'))
+        self.assertEqual(len(data['results']), 24)
+        self.assertEqual(info['total'], 24)
+        self.assertEqual(info['copy_flags'], {'same_file':23})
+        self.assertEqual(info['review_first'], [1])
+        self.assertNotIn('results', info)
+        self.assertNotIn('one.jpg', str(info))
+        self.assertIn('--report', self.run_cli('rank', self.photo, self.other, '--brief', ok=False))
+
+    def test_non_image_diagnostic_identifies_the_corrupt_item_without_leaving_a_partial_report(self):
+        shutil.copyfile(self.other, self.root/'ok.jpg')
+        (self.root/'unavailable.jpg').write_bytes(b'Not an image')
+        err = self.run_cli('rank', self.photo, '--list', '-', '--report', 'result.json', ok=False,
+                           stdin='ok.jpg\nunavailable.jpg\n')
+        self.assertIn('Reference 2', err)
+        self.assertFalse((self.root/'result.json').exists())
+
+    def test_batch_preserves_the_original_when_an_earlier_file_is_itself_an_input_copy(self):
+        with Image.open(self.photo) as im:
+            ImageOps.mirror(im).save(self.root/'ref.png')
+        shutil.copyfile(self.root/'ref.png', self.root/'copy.png')
+        rows = json.loads(self.run_cli('rank', self.photo, 'ref.png', 'copy.png', '--basic'))['results']
+        self.assertEqual([r['copy_of'] for r in rows], [0, 1])
+        self.assertEqual([r['copy_reason'] for r in rows], ['similar_thumbnail','same_file'])

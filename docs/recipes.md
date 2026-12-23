@@ -59,6 +59,22 @@ python skills/photo-clue/scripts/photo_clue.py rank examples/bridge/photo.png ex
 
 只要排序就省略两个输出选项。用 Pillow 能筛查缩略图和镜像，已有 OpenCV SIFT 和 NumPy 时才进行局部匹配。命令不下载素材，不自动安装软件。检查图和报告含用户材料，仅供本人复核，不能直接代替可发布的图文。[参数、结果含义与限制](../skills/photo-clue/references/ranking.md)
 
+### 本地参考很多时
+
+从 0.7.1 开始，可在参考图目录创建 UTF-8 文件 photos.txt，每行一个相对路径。以下示例里的 views/photos.txt 与所列照片在同一个目录。题图仍单独传入。也能用 `--list -` 从标准输入读取清单。
+
+~~~text
+one.jpg
+day 02.png
+subfolder/other.webp
+~~~
+
+~~~sh
+python skills/photo-clue/scripts/photo_clue.py rank input.jpg --list views/photos.txt --brief --report review.json
+~~~
+
+终端只显示概况和建议先看的编号，review.json 保留全部图片的结果。所选短名单可以另做并排图。坏文件会标出编号，核实后再继续。命令不会自动遍历照片目录。
+
 ## 取证与复核
 
 先用 Agent 查阅外部资料，再按[证据手册](../skills/photo-clue/references/evidence.md)填入实际查阅记录、实拍来源和结论对应的对比镜头。下面的文件名是占位示例。frame 读取本地有权使用的视频，记录实际时间。compare 用同尺寸图检查是否可能来自同一张原片。两个命令都不上传素材。

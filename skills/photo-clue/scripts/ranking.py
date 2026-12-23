@@ -1,12 +1,14 @@
 """Local reference triage. No lookup, location claims or edits to the case record."""
+from collections import Counter
 from dataclasses import dataclass
 from functools import cached_property
 from hashlib import sha256
 import json
 from pathlib import Path
+import sys
 from typing import Optional
 
-from plan import need, working_image
+from plan import local, need, working_image
 from PIL import Image, ImageChops, ImageOps, ImageStat
 
 
@@ -57,23 +59,29 @@ class Sample:
         return dict(index=self.index, file=self.path.name, sha256=self.digest)
 
 
-def load_sample(index, path, matcher):
+def file_digest(path):
     need(not path.drive.startswith('\\\\') and path.is_file(), 'Use a local JPEG, PNG or WebP file')
-    image = working_image(path, 800)
     digest = sha256()
     with path.open('rb') as stream:
         for chunk in iter(lambda: stream.read(1024*1024), b''):
             digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_sample(index, path, matcher, digest=None):
+    digest = digest or file_digest(path)
+    try:
+        image = working_image(path, 800)
+    except OSError as exc:
+        label = f'Reference {index}' if index else 'Input'
+        raise ValueError(f'{label}: unreadable photo. Check the local JPEG, PNG or WebP file') from exc
     features = matcher.extract(image) if matcher else None
-    return Sample(index, path, digest.hexdigest(), small(image), features)
+    return Sample(index, path, digest, small(image), features)
 
 
 def screen(previous, current):
     # Compare every thumbnail, including mirrors. A suggestion always points to a supplied file.
     mirror = ImageOps.mirror(current.thumb)
-    for other in previous:
-        if other.digest == current.digest:
-            return other.index, 'same_file', False
     for other in previous:
         # The absolute difference of channel means bounds the pixel MAE from below.
         if sum(abs(u-v) for u, v in zip(other.mean, current.mean)) >= 12:
@@ -221,13 +229,21 @@ def triage(paths, *, basic=False, cross_check=False):
 def review_batch(paths, matcher, cross_check):
     original = load_sample(0, paths[0], matcher)
     samples = [original]
+    seen = {original.digest:original}
     rows = []
     for index, path in enumerate(paths[1:], 1):
-        sample = load_sample(index, path, matcher)
-        target, reason, mirrored = screen(samples, sample)
+        digest = file_digest(path)
+        # Exact reposts cannot add a new framing. Keep each ID, reuse the first thumbnail.
+        if digest in seen:
+            first = seen[digest]
+            sample = Sample(index, path, digest, first.thumb)
+            target, reason, mirrored = first.index, 'same_file', False
+        else:
+            sample = load_sample(index, path, matcher, digest)
+            target, reason, mirrored = screen(samples, sample)
         row = dict(**sample.identity(), matches=None, inliers=None, coverage=None,
                    priority=None, alignment=None, copy_alignment=None, points=[])
-        if matcher and target != 0:
+        if matcher and target != 0 and reason != 'same_file':
             # Check the input first: an earlier thumbnail may itself be a crop of it.
             others = samples if cross_check and target is None else [original]
             metrics, matched, flipped, proof = compare_view(matcher, sample, others)
@@ -242,7 +258,9 @@ def review_batch(paths, matcher, cross_check):
         rows.append(row)
         if not cross_check:
             sample.features = None
-        samples.append(sample)
+        if digest not in seen:
+            samples.append(sample)
+            seen[digest] = sample
     rows.sort(key=lambda row: (True, 0) if row['copy_of'] is not None else (False, -(row['inliers'] or 0)))
     notice = ('Inspect sources, capture groups and counterexamples. A match is not a location verdict.' if matcher
               else 'No OpenCV geometry. Check crops and sources manually. Order is for review only.')
@@ -250,14 +268,43 @@ def review_batch(paths, matcher, cross_check):
                 cross_check=bool(matcher and cross_check), notice=notice)
 
 
+def listed_paths(name):
+    """Read only explicitly listed working files, relative to the list (or cwd for stdin)."""
+    if name == '-':
+        root = Path.cwd().resolve()
+        raw = sys.stdin.buffer.read(2_000_001)
+    else:
+        path = Path(name)
+        need(not path.drive.startswith('\\\\') and path.is_file(), 'Use a local reference list')
+        root = path.absolute().parent.resolve()
+        with path.open('rb') as stream:
+            raw = stream.read(2_000_001)
+    need(len(raw) <= 2_000_000, 'Use a reference list of at most 2 MB')
+    paths = []
+    for number, entry in enumerate(raw.decode('utf-8-sig').splitlines(), 1):
+        if not entry.strip():
+            continue
+        filename = entry.replace('\\', '/')
+        try:
+            need(':' not in filename and not filename.startswith('/'), 'Use relative paths')
+            paths.append(local(root, filename))
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise ValueError(f'Reference list line {number}: use a file inside the list folder') from exc
+    return paths
+
+
 def rank(args):
     from export import destination
     report = destination(args.report) if args.report else None
     need(not report or report.suffix.lower()=='.json', 'Use a new .json report')
+    need(not args.brief or report, 'Use --brief with --report to preserve every result')
     sheet = destination(args.sheet) if args.sheet else None
     need(not sheet or sheet.suffix.lower()=='.png', 'Use a new .png for the comparison sheet')
-    need(not sheet or len(args.references) <= 16, 'Use --sheet on a shortlist of at most 16 references')
-    paths = [args.original, *args.references]
+    need(args.reference_list is None or not args.references, 'Use either reference arguments or --list')
+    refs = listed_paths(args.reference_list) if args.reference_list is not None else args.references
+    need(refs, 'Provide one or more local reference photos')
+    need(not sheet or len(refs) <= 16, 'Use --sheet on a shortlist of at most 16 references')
+    paths = [args.original, *refs]
     data = triage(paths, basic=args.basic, cross_check=args.cross_check)
     if sheet:
         from review_sheet import draw_sheet
@@ -269,4 +316,12 @@ def rank(args):
     if report:
         with report.open('x', encoding='utf8') as stream:
             stream.write(text+'\n')
-    print(text)
+    if args.brief:
+        rows = data['results']
+        summary = dict(method=data['method'], cross_check=data['cross_check'], total=len(rows),
+                       copy_flags=Counter(r['copy_reason'] for r in rows if r['copy_of'] is not None),
+                       review_first=[r['index'] for r in rows if r['copy_of'] is None][:5],
+                       notice=data['notice'])
+        print(json.dumps(summary, ensure_ascii=False))
+    else:
+        print(text)
