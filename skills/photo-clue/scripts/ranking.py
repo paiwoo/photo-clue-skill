@@ -293,6 +293,26 @@ def listed_paths(name):
     return paths
 
 
+def short_report(data):
+    rows = data['results']
+    views = [r for r in rows if r['copy_of'] is None]
+    # Copy links point to earlier input IDs. Walk in that order, not in display order.
+    # A related encoding can lead to a source page but cannot add an independent view.
+    related, digests = {0}, {}
+    for row in sorted(rows, key=lambda r:r['index']):
+        if row['copy_of'] not in related:
+            continue
+        related.add(row['index'])
+        digests.setdefault(row['sha256'],row['index'])
+    exact = digests.pop(data['input']['sha256'],None)
+    sources = ([exact] if exact else []) + list(digests.values())
+    return dict(method=data['method'], cross_check=data['cross_check'], total=len(rows),
+                copy_flags=Counter(r['copy_reason'] for r in rows if r['copy_of'] is not None),
+                review_first=[r['index'] for r in views[:5]], source_first=sources[:5],
+                marked=sum(bool(r['points']) for r in views) if data['method']=='sift' else None,
+                notice=data['notice'])
+
+
 def rank(args):
     from export import destination
     report = destination(args.report) if args.report else None
@@ -303,25 +323,30 @@ def rank(args):
     need(args.reference_list is None or not args.references, 'Use either reference arguments or --list')
     refs = listed_paths(args.reference_list) if args.reference_list is not None else args.references
     need(refs, 'Provide one or more local reference photos')
-    need(not sheet or len(refs) <= 16, 'Use --sheet on a shortlist of at most 16 references')
+    need(not sheet or len(refs) <= 16 or args.brief,
+         'Use --sheet on a shortlist of at most 16 references or add --brief --report review.json')
     paths = [args.original, *refs]
     data = triage(paths, basic=args.basic, cross_check=args.cross_check)
+    summary = short_report(data) if args.brief else None
     if sheet:
         from review_sheet import draw_sheet
-        proof = draw_sheet(paths, data['results'])
-        data['sheet_order'] = [r['index'] for r in data['results']]
+        shown = data['results']
+        if len(refs)>16:
+            by_id = {r['index']:r for r in shown}
+            shown = [by_id[i] for i in summary['review_first']+summary['source_first']]
+        proof = draw_sheet(paths, shown)
+        for row in [data['input'],*shown]:
+            need(file_digest(paths[row['index']])==row['sha256'], 'A photo changed while preparing the sheet')
+        data['sheet_order'] = [r['index'] for r in shown]
+        if summary is not None:
+            summary['sheet_order'] = data['sheet_order']
         with sheet.open('xb') as stream:
             proof.save(stream, format='PNG')
     text = json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False)
     if report:
         with report.open('x', encoding='utf8') as stream:
             stream.write(text+'\n')
-    if args.brief:
-        rows = data['results']
-        summary = dict(method=data['method'], cross_check=data['cross_check'], total=len(rows),
-                       copy_flags=Counter(r['copy_reason'] for r in rows if r['copy_of'] is not None),
-                       review_first=[r['index'] for r in rows if r['copy_of'] is None][:5],
-                       notice=data['notice'])
+    if summary is not None:
         print(json.dumps(summary, ensure_ascii=False))
     else:
         print(text)

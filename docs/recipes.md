@@ -80,10 +80,12 @@ subfolder/other.webp
 ~~~
 
 ~~~sh
-python skills/photo-clue/scripts/photo_clue.py rank input.jpg --list views/photos.txt --brief --report review.json
+python skills/photo-clue/scripts/photo_clue.py rank input.jpg --list views/photos.txt --brief --report review.json --sheet review.png
 ~~~
 
-终端只显示概况和建议先看的编号，review.json 保留全部图片的结果。所选短名单可以另做并排图。坏文件会标出编号，核实后再继续。命令不会自动遍历照片目录。
+从 0.8.1 开始，简报把两种用途分开。review_first 里找其他视角与反例，source_first 里查可能的完整原片与图注，每组至多 5 个原编号。review.json 保留所有条目。超过 16 张时，review.png 只列这两组，其余情况画全。只要简报就省略 --sheet review.png。图片损坏会标出编号。命令不会自动遍历照片目录。
+
+例如 review_first 是 [3, 2, 4, 5]，source_first 是 [1, 6]。打开 1 和 6 核实是否同一张照片的不同版本，再看 3 等其他照片能否同时解释题图里的几处细节。不要把同一张原片和它的转载算两份证据。实际输出见[实拍对照说明](../skills/photo-clue/references/ranking.md)。
 
 ## 取证与复核
 

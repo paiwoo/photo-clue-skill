@@ -69,7 +69,7 @@ For a side-by-side check with the bundled bridge photos, use a fresh output name
 python skills/photo-clue/scripts/photo_clue.py rank examples/bridge/photo.png examples/bridge/near.jpg examples/bridge/wide.jpg examples/bridge/day.jpg --cross-check --sheet review.png
 ~~~
 
-For long lists, use `rank input.jpg --list views/photos.txt --brief --report review.json` (0.7.1+). The UTF-8 list contains one local path per line relative to its own folder. The terminal shows counts and up to five IDs. The report keeps all rows. No recursive scans or uploads.
+For long lists, use `rank input.jpg --list views/photos.txt --brief --report review.json --sheet review.png` (0.8.1+). The UTF-8 list contains one local path per line relative to its own folder. Check `source_first` for possible originals and `review_first` for other views or counterexamples. The report keeps all rows. With more than 16 references, the private sheet shows up to five from each group and keeps the original IDs. No recursive scans or uploads.
 
 ~~~sh
 python tools/demo.py --out work/arch

@@ -285,9 +285,78 @@ class Rank(unittest.TestCase):
         self.assertEqual(info['total'], 24)
         self.assertEqual(info['copy_flags'], {'same_file':23})
         self.assertEqual(info['review_first'], [1])
+        self.assertEqual(info['source_first'], [])
+        self.assertIsNone(info['marked'])
         self.assertNotIn('results', info)
         self.assertNotIn('one.jpg', str(info))
         self.assertIn('--report', self.run_cli('rank', self.photo, self.other, '--brief', ok=False))
+
+    def test_source_leads_are_visible_separately_from_potentially_independent_views(self):
+        with Image.open(self.photo) as im:
+            ImageOps.mirror(im).save(self.root/'mirror.png')
+        args=['rank', self.photo, self.other, self.other, BRIDGE/'wide.jpg', 'mirror.png',
+              'mirror.png', self.photo, self.photo, BRIDGE/'day.jpg', '--basic']
+        full=json.loads(self.run_cli(*args))
+        brief=json.loads(self.run_cli(*args,'--brief','--report','list.json'))
+        self.assertEqual(brief['review_first'],[1,3,8])
+        self.assertEqual(brief['source_first'],[6,4])  # The byte-identical file precedes the mirror.
+        self.assertNotIn('mirror.png',str(brief))
+        self.assertNotIn(full['input']['sha256'],str(brief))
+        self.assertEqual(full,json.loads((self.root/'list.json').read_text('utf8')))
+
+    def test_short_report_keeps_only_five_distinct_input_variants_with_no_other_views(self):
+        names=[]
+        with Image.open(self.photo) as im:
+            for i in range(7):
+                names.append(f'one-{i}.png')
+                im.convert('RGB').resize((460+i,270)).save(self.root/names[-1])
+        brief=json.loads(self.run_cli('rank',self.photo,*names,'--basic','--brief','--report','list.json'))
+        self.assertEqual(brief['source_first'],[1,2,3,4,5])
+        self.assertEqual(brief['review_first'],[])
+        self.assertEqual(brief['total'],7)
+        self.assertEqual(len(json.loads((self.root/'list.json').read_text('utf8'))['results']),7)
+        exact=json.loads(self.run_cli('rank',self.photo,*names,self.photo,'--basic','--brief','--report','exact.json'))
+        self.assertEqual(exact['source_first'],[8,1,2,3,4])
+
+    def test_long_list_draws_the_short_report_with_original_ids_and_keeps_all_rows(self):
+        for src,name in [(self.photo,'original.png'),(self.other,'one.jpg'),(BRIDGE/'day.jpg','two.jpg')]:
+            shutil.copyfile(src,self.root/name)
+        paths='one.jpg\n'*21+'original.png\n'+'two.jpg\n'*9
+        brief=json.loads(self.run_cli('rank',self.photo,'--list','-','--basic','--brief','--sheet','short.png',
+                                     '--report','all.json',stdin=paths))
+        full=json.loads((self.root/'all.json').read_text('utf8'))
+        self.assertEqual(brief['review_first'],[1,23])
+        self.assertEqual(brief['source_first'],[22])
+        self.assertEqual(brief['sheet_order'],[1,23,22])
+        self.assertEqual(full['sheet_order'],brief['sheet_order'])
+        self.assertEqual(len(full['results']),31)
+        with Image.open(self.root/'short.png') as im:
+            self.assertEqual(im.height,56+370*3)
+        self.assertIn('shortlist',self.run_cli('rank',self.photo,'--list','-','--cross-check','--brief',
+                                             '--report','denied.json','--sheet','denied.png',stdin=paths,ok=False))
+        self.assertFalse((self.root/'denied.png').exists())
+        self.assertFalse((self.root/'denied.json').exists())
+
+    def test_short_reports_preserve_small_sheets_and_long_all_copy_lists(self):
+        for k in (4,20):
+            info=json.loads(self.run_cli('rank',self.photo,*([self.photo]*k),'--basic','--brief',
+                                         '--sheet',f'{k}.png','--report',f'{k}.json'))
+            self.assertEqual(info['sheet_order'],list(range(1,k+1)) if k==4 else [1])
+            self.assertEqual(info['source_first'],[1])
+            self.assertEqual(info['review_first'],[])
+
+    @unittest.skipUnless(HAS_SIFT, 'needs local OpenCV')
+    def test_a_crop_and_another_encoding_of_its_full_photo_stay_in_the_source_queue(self):
+        with Image.open(BRIDGE/'day.jpg') as im:
+            w,h=im.size
+            im.crop((w//5,h//5,w*4//5,h*4//5)).save(self.root/'input.png')
+            im.convert('RGB').save(self.root/'print.jpg',quality=95)
+        brief=json.loads(self.run_cli('rank','input.png',self.other,BRIDGE/'day.jpg','print.jpg',
+                                     self.other,'--brief','--report','list.json'))
+        self.assertEqual(brief['source_first'],[2,3])
+        self.assertEqual(brief['review_first'],[1])
+        full=json.loads((self.root/'list.json').read_text('utf8'))
+        self.assertEqual(brief['marked'],sum(bool(r['points']) and r['copy_of'] is None for r in full['results']))
 
     def test_non_image_diagnostic_identifies_the_corrupt_item_without_leaving_a_partial_report(self):
         shutil.copyfile(self.other, self.root/'ok.jpg')

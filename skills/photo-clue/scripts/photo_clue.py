@@ -98,8 +98,8 @@ def main(argv=None):
     queue.add_argument('--basic',action='store_true',help='screen thumbnails without OpenCV')
     queue.add_argument('--cross-check',action='store_true',help='also compare references with one another (up to 16)')
     queue.add_argument('--report',type=Path,help='also write the results to a new .json')
-    queue.add_argument('--brief',action='store_true',help='print only counts and the first five review IDs with --report')
-    queue.add_argument('--sheet',type=Path,help='create a private side-by-side PNG for up to 16 references')
+    queue.add_argument('--brief',action='store_true',help='with --report, print counts and up to five IDs each for other views and possible input sources')
+    queue.add_argument('--sheet',type=Path,help='private comparison PNG. For more than 16 references use --brief --report to draw the two shortlists')
     from updates import register, run
     register(commands)
     args = parser.parse_args(argv)
